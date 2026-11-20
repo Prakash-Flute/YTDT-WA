@@ -1,0 +1,10 @@
+# Local secrets / generated files
+wa-time/baileys_auth/
+**/baileys_auth/
+.env
+.env.*
+node_modules/
+**/node_modules/
+*.log
+*.pid
+.DS_Store

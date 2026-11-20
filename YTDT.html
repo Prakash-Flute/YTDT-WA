@@ -1,0 +1,2763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Social Media Time Finder — All Platforms</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg1:#050511;--bg2:#0a0a1a;--bg3:#12122a;
+    --card:rgba(255,255,255,0.03);--card-hover:rgba(255,255,255,0.06);
+    --border:rgba(255,255,255,0.06);--border-strong:rgba(255,255,255,0.12);
+    --text:#f1f5f9;--muted:#94a3b8;--accent:#ff4757;--accent2:#ff6b81;
+    --ok:#2ed573;--warn:#fdcb6e;--info:#74b9ff;--purple:#a29bfe;--cyan:#00d2d3;
+    --glass: rgba(255,255,255,0.02);
+    --shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif}
+  body{background:linear-gradient(135deg,var(--bg1),var(--bg2),var(--bg3));min-height:100vh;color:var(--text);padding:20px; overflow-x:hidden;}
+  .app{max-width:1400px;margin:0 auto}
+  .page{display:none}
+  .page.active{display:block;animation:fadeIn .5s cubic-bezier(.22,1,.36,1)}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes slideUp{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-track{background:rgba(255,255,255,.02)}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:4px}
+  ::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.25)}
+
+  .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px;padding:0 4px}
+  .brand{font-size:1.5rem;font-weight:800;background:linear-gradient(90deg,#ff6b6b,#feca57,#48dbfb,#ff9ff3);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-0.5px}
+  .btn-icon{background:var(--glass);border:1px solid var(--border);color:#fff;padding:10px 18px;border-radius:14px;cursor:pointer;font-weight:600;transition:all .3s;backdrop-filter:blur(10px);font-size:.9rem}
+  .btn-icon:hover{background:rgba(255,255,255,.1);border-color:var(--border-strong);transform:translateY(-1px)}
+
+  .hero{text-align:center;padding:40px 0 30px}
+  .hero h1{font-size:2.6rem;margin-bottom:12px;font-weight:800;letter-spacing:-1px;background:linear-gradient(135deg,#fff,#94a3b8);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .hero p{color:var(--muted);margin-bottom:40px;font-size:1.05rem;max-width:600px;margin-left:auto;margin-right:auto;line-height:1.6}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}
+  .plat{background:var(--card);border:1px solid var(--border);border-radius:24px;padding:32px 24px;text-align:center;cursor:pointer;transition:all .4s cubic-bezier(.22,1,.36,1);position:relative;overflow:hidden;backdrop-filter:blur(10px)}
+  .plat:hover{transform:translateY(-6px);background:var(--card-hover);box-shadow:var(--shadow);border-color:var(--border-strong)}
+  .plat::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;opacity:0;transition:.4s}
+  .plat:hover::before{opacity:1}
+  .plat.yt::before{background:linear-gradient(90deg,#ff4757,#ff6b81)}
+  .plat.ig::before{background:linear-gradient(90deg,#feca57,#ff9ff3,#48dbfb)}
+  .plat.tw::before{background:linear-gradient(90deg,#48dbfb,#54a0ff)}
+  .plat.fb::before{background:linear-gradient(90deg,#3742fa,#2f3542)}
+  .plat.an::before{background:linear-gradient(90deg,#00d2d3,#5f27cd)}
+  .plat .ico{font-size:2.8rem;margin-bottom:14px;display:block}
+  .plat .name{font-size:1.25rem;font-weight:700;margin-bottom:8px}
+  .plat .desc{font-size:.85rem;color:var(--muted);line-height:1.4}
+  .plat .tag{position:absolute;top:12px;right:12px;background:rgba(255,71,87,.15);color:var(--accent);font-size:.65rem;font-weight:800;padding:4px 10px;border-radius:20px;text-transform:uppercase;letter-spacing:.5px}
+
+  .setting-group{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:28px;margin-bottom:20px;backdrop-filter:blur(10px);transition:.3s}
+  .setting-group:hover{border-color:var(--border-strong)}
+  .setting-group h3{display:flex;align-items:center;gap:12px;margin-bottom:20px;font-size:1.15rem;padding-bottom:14px;border-bottom:1px solid var(--border);color:var(--text)}
+  .field{margin-bottom:16px}
+  .field label{display:block;margin-bottom:8px;color:#cbd5e1;font-size:.9rem;font-weight:600}
+  .field input, .field textarea, .field select{width:100%;padding:14px 16px;border:2px solid var(--border);border-radius:14px;background:rgba(0,0,0,.25);color:#fff;font-size:.95rem;outline:none;transition:.3s}
+  .field input:focus, .field textarea:focus, .field select:focus{border-color:var(--accent2);background:rgba(0,0,0,.35)}
+  .field textarea{min-height:80px;resize:vertical}
+  .hint{font-size:.8rem;color:var(--muted);margin-top:8px;line-height:1.5}
+  .hint code{background:rgba(255,255,255,.08);padding:3px 8px;border-radius:6px;font-size:.78rem;font-family:'JetBrains Mono',monospace}
+  .hint a{color:var(--info);text-decoration:none}
+  .hint a:hover{text-decoration:underline}
+  .row-actions{display:flex;gap:12px;margin-top:14px;flex-wrap:wrap;align-items:center}
+  .btn-small{padding:10px 18px;border-radius:12px;border:none;cursor:pointer;font-weight:700;font-size:.85rem;transition:all .3s;backdrop-filter:blur(10px)}
+  .btn-test{background:linear-gradient(135deg,var(--info),#0984e3);color:#fff;box-shadow:0 4px 15px rgba(116,185,255,.25)}
+  .btn-save{background:linear-gradient(135deg,var(--ok),#20bf6b);color:#fff;box-shadow:0 4px 15px rgba(46,213,115,.25)}
+  .btn-clear{background:rgba(255,255,255,.06);color:#fff;border:1px solid var(--border)}
+  .btn-demo{background:linear-gradient(135deg,var(--purple),#6c5ce7);color:#fff;box-shadow:0 4px 15px rgba(162,155,254,.25)}
+  .btn-export{background:linear-gradient(135deg,var(--warn),#e1b12c);color:#1a1a2e;box-shadow:0 4px 15px rgba(253,203,110,.25)}
+  .btn-small:hover{transform:translateY(-2px);opacity:.95}
+  .status-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:20px;font-size:.78rem;font-weight:700}
+  .pill-ok{background:rgba(46,213,115,.12);color:var(--ok);border:1px solid rgba(46,213,115,.2)}
+  .pill-err{background:rgba(255,71,87,.12);color:var(--accent);border:1px solid rgba(255,71,87,.2)}
+
+  .tool-head{display:flex;align-items:center;gap:16px;margin-bottom:28px}
+  .tool-head h2{font-size:1.5rem;font-weight:700}
+  .input-box{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:28px;margin-bottom:24px;backdrop-filter:blur(10px)}
+  .input-box label{display:block;margin-bottom:8px;color:#cbd5e1;font-size:.9rem;font-weight:600}
+  .input-box input{width:100%;padding:14px 16px;border:2px solid var(--border);border-radius:14px;background:rgba(0,0,0,.25);color:#fff;font-size:.95rem;outline:none;transition:.3s}
+  .input-box input:focus{border-color:var(--accent2)}
+  .action-btn{width:100%;padding:16px;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;border-radius:14px;color:#fff;font-size:1.05rem;font-weight:700;cursor:pointer;transition:all .3s;margin-top:14px;box-shadow:0 8px 25px rgba(255,71,87,.3);letter-spacing:.3px}
+  .action-btn:hover{transform:translateY(-2px);box-shadow:0 12px 35px rgba(255,71,87,.4)}
+  .action-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+  .results{display:none;gap:20px;flex-direction:column;margin-top:28px}
+  .results.show{display:flex}
+  .card{background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.06);border-radius:20px;padding:24px;position:relative;backdrop-filter:blur(10px);transition:.3s}
+  .card:hover{border-color:rgba(255,255,255,.1)}
+  .card .badge{position:absolute;top:16px;right:16px;padding:4px 12px;border-radius:20px;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.5px}
+  .badge-ok{background:rgba(46,213,115,.12);color:var(--ok);border:1px solid rgba(46,213,115,.2)}
+  .badge-warn{background:rgba(253,203,110,.12);color:var(--warn);border:1px solid rgba(253,203,110,.2)}
+  .badge-err{background:rgba(255,71,87,.12);color:var(--accent);border:1px solid rgba(255,71,87,.2)}
+  .badge-info{background:rgba(116,185,255,.12);color:var(--info);border:1px solid rgba(116,185,255,.2)}
+  .card h4{display:flex;align-items:center;gap:10px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.06);font-size:1.1rem;font-weight:700}
+  .kv{margin-bottom:14px}
+  .kv:last-child{margin-bottom:0}
+  .kv .k{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-weight:700;margin-bottom:6px}
+  .kv .v{font-size:1.05rem;font-weight:600;word-break:break-word;line-height:1.5}
+  .kv .v.hl{background:linear-gradient(90deg,#feca57,#ff9f43);-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-size:1.25rem;font-weight:800}
+  .note{font-size:.85rem;color:var(--muted);margin-top:14px;padding:14px;background:rgba(255,255,255,.03);border-radius:12px;border-left:3px solid var(--warn);line-height:1.5}
+  .error{color:var(--accent);text-align:center;font-size:.95rem;display:none;padding:16px;background:rgba(255,71,87,.08);border-radius:14px;border:1px solid rgba(255,71,87,.15);margin-top:14px;font-weight:600}
+  .error.show{display:block}
+  .spinner{display:inline-block;width:18px;height:18px;border:2px solid rgba(255,255,255,.3);border-radius:50%;border-top-color:#fff;animation:spin .8s linear infinite;margin-right:10px;vertical-align:middle}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .progress{font-size:.9rem;color:var(--info);margin-top:10px;text-align:center;font-weight:600}
+
+  .saved-banner{background:rgba(46,213,115,.08);border:1px solid rgba(46,213,115,.15);color:var(--ok);padding:14px 20px;border-radius:14px;text-align:center;font-weight:700;margin-bottom:24px;display:none;font-size:.95rem}
+  .saved-banner.show{display:block}
+
+  .suggestions-box{display:none;max-height:280px;overflow-y:auto;background:rgba(0,0,0,.4);border:1px solid var(--border);border-radius:14px;margin-top:10px;backdrop-filter:blur(12px)}
+  .suggestions-box.show{display:block}
+  .sug-item{display:flex;align-items:center;gap:14px;padding:12px 16px;cursor:pointer;transition:.15s;border-bottom:1px solid rgba(255,255,255,.04)}
+  .sug-item:last-child{border-bottom:none}
+  .sug-item:hover{background:rgba(255,255,255,.08)}
+  .sug-dp{width:44px;height:44px;border-radius:50%;object-fit:cover;flex-shrink:0;background:rgba(255,255,255,.06);border:1px solid var(--border)}
+  .sug-info{min-width:0}
+  .sug-name{font-weight:700;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sug-meta{font-size:.75rem;color:var(--muted);margin-top:3px}
+  .sug-empty{padding:18px;text-align:center;color:var(--muted);font-size:.88rem}
+  .sug-loading{padding:18px;text-align:center;color:var(--info);font-size:.88rem}
+
+  .ch-results{display:none;margin-top:22px;animation:fadeIn .4s ease}
+  .ch-results.show{display:block}
+  .ch-results-title{font-size:1.15rem;font-weight:800;margin-bottom:16px;display:flex;align-items:center;gap:10px;color:#feca57}
+  .ch-grid{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:640px){.ch-grid{grid-template-columns:repeat(2,1fr)}}
+  .ch-card{background:linear-gradient(135deg,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid var(--border);border-radius:18px;padding:18px;display:flex;align-items:center;gap:16px;cursor:pointer;transition:.3s;position:relative;overflow:hidden;backdrop-filter:blur(10px)}
+  .ch-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#ff4757,#ff6b81);opacity:0;transition:.3s}
+  .ch-card:hover::before{opacity:1}
+  .ch-card:hover{transform:translateY(-4px);background:rgba(255,255,255,.08);box-shadow:var(--shadow);border-color:var(--border-strong)}
+  .ch-card-dp{width:60px;height:60px;border-radius:50%;object-fit:cover;flex-shrink:0;border:2px solid rgba(255,255,255,.15);box-shadow:0 4px 15px rgba(0,0,0,.3)}
+  .ch-card-info{flex:1;min-width:0}
+  .ch-card-name{font-weight:800;font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px}
+  .ch-card-id{font-size:.78rem;color:var(--muted);font-family:'JetBrains Mono',monospace;background:rgba(255,255,255,.06);padding:4px 10px;border-radius:8px;display:inline-block}
+  .ch-card-btn{margin-left:auto;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;border-radius:12px;color:#fff;font-weight:700;font-size:.82rem;padding:10px 16px;cursor:pointer;transition:.2s;white-space:nowrap;box-shadow:0 4px 15px rgba(255,71,87,.3)}
+  .ch-card-btn:hover{transform:scale(1.05);box-shadow:0 8px 25px rgba(255,71,87,.4)}
+  .ch-empty{text-align:center;padding:36px;color:var(--muted);font-size:.95rem}
+  .ch-loading{text-align:center;padding:36px;color:var(--info);font-size:.95rem}
+
+  /* ANALYTICS */
+  .analytics-hero{background:linear-gradient(135deg,rgba(255,71,87,.08),rgba(162,155,254,.08));border:1px solid var(--border);border-radius:24px;padding:40px 32px;margin-bottom:30px;text-align:center;position:relative;overflow:hidden}
+  .analytics-hero::before{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle,rgba(255,71,87,.06) 0%,transparent 70%);animation:pulse 4s ease-in-out infinite}
+  .analytics-hero h2{font-size:2rem;font-weight:800;margin-bottom:10px;position:relative;z-index:1}
+  .analytics-hero p{color:var(--muted);font-size:1rem;max-width:700px;margin:0 auto;position:relative;z-index:1;line-height:1.6}
+
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-bottom:30px}
+  .kpi-card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:24px;position:relative;overflow:hidden;backdrop-filter:blur(10px);transition:.3s}
+  .kpi-card:hover{transform:translateY(-3px);border-color:var(--border-strong);box-shadow:var(--shadow)}
+  .kpi-card::after{content:'';position:absolute;top:0;right:0;width:100px;height:100px;background:radial-gradient(circle,rgba(255,255,255,.03),transparent 70%);border-radius:50%;transform:translate(30%,-30%)}
+  .kpi-label{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:1.2px;font-weight:700;margin-bottom:10px}
+  .kpi-value{font-size:2rem;font-weight:800;background:linear-gradient(135deg,#fff,#94a3b8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.2}
+  .kpi-change{font-size:.85rem;margin-top:10px;font-weight:700;display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px}
+  .kpi-up{background:rgba(46,213,115,.1);color:var(--ok)}
+  .kpi-down{background:rgba(255,71,87,.1);color:var(--accent)}
+  .kpi-neutral{background:rgba(148,163,184,.1);color:var(--muted)}
+
+  .chart-grid{display:grid;grid-template-columns:1fr;gap:24px;margin-bottom:30px}
+  @media(min-width:1024px){.chart-grid{grid-template-columns:1fr 1fr}}
+  .chart-box{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:24px;backdrop-filter:blur(10px);transition:.3s}
+  .chart-box:hover{border-color:var(--border-strong)}
+  .chart-box h3{font-size:1.1rem;font-weight:700;margin-bottom:20px;display:flex;align-items:center;gap:10px;color:var(--text)}
+  .chart-box h3 .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+  .chart-wrap{position:relative;height:320px;width:100%}
+
+  .table-container{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:24px;backdrop-filter:blur(10px);margin-bottom:24px;overflow:hidden}
+  .table-container h3{font-size:1.1rem;font-weight:700;margin-bottom:20px;display:flex;align-items:center;gap:10px}
+  .table-wrap{overflow-x:auto;border-radius:14px;border:1px solid rgba(255,255,255,.04)}
+  table{width:100%;border-collapse:collapse;font-size:.88rem}
+  thead{background:rgba(255,255,255,.04)}
+  th{padding:14px 16px;text-align:left;font-weight:700;color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.8px;border-bottom:1px solid rgba(255,255,255,.06);white-space:nowrap}
+  td{padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.04);color:var(--text);font-weight:500}
+  tr:hover td{background:rgba(255,255,255,.03)}
+  tr:last-child td{border-bottom:none}
+  .td-num{font-family:'JetBrains Mono',monospace;font-weight:600}
+  .td-up{color:var(--ok);font-weight:700}
+  .td-down{color:var(--accent);font-weight:700}
+  .td-warn{color:var(--warn);font-weight:700}
+  .td-hl{background:linear-gradient(90deg,#feca57,#ff9f43);-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-weight:800}
+  .badge-td{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:.72rem;font-weight:700}
+
+  .mvp-card{background:linear-gradient(135deg,rgba(255,71,87,.06),rgba(162,155,254,.06));border:1px solid var(--border);border-radius:24px;padding:28px;margin-bottom:30px;backdrop-filter:blur(10px);position:relative;overflow:hidden}
+  .mvp-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#ff4757,#ff6b81,#feca57)}
+  .mvp-header{display:flex;align-items:flex-start;gap:20px;margin-bottom:24px;flex-wrap:wrap}
+  .mvp-thumb{width:280px;height:160px;border-radius:16px;object-fit:cover;border:1px solid var(--border);box-shadow:0 8px 30px rgba(0,0,0,.4);flex-shrink:0;background:rgba(0,0,0,.3)}
+  .mvp-info{flex:1;min-width:280px}
+  .mvp-title{font-size:1.3rem;font-weight:800;margin-bottom:10px;line-height:1.3}
+  .mvp-meta{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+  .mvp-meta-item{display:flex;align-items:center;gap:6px;font-size:.9rem;color:var(--muted);font-weight:600}
+  .mvp-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px}
+  .mvp-stat{background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:14px;text-align:center}
+  .mvp-stat-v{font-size:1.3rem;font-weight:800;color:var(--text)}
+  .mvp-stat-l{font-size:.72rem;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:.8px;font-weight:700}
+
+  .section-title{font-size:1.4rem;font-weight:800;margin:36px 0 20px;display:flex;align-items:center;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--border)}
+  .section-title span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+
+  .drop-alert{background:linear-gradient(135deg,rgba(255,71,87,.1),rgba(255,71,87,.05));border:1px solid rgba(255,71,87,.2);border-radius:16px;padding:20px;margin-bottom:24px;display:none;align-items:center;gap:16px;animation:slideUp .5s ease}
+  .drop-alert.show{display:flex;flex-wrap:wrap}
+  .drop-alert-icon{font-size:2rem}
+  .drop-alert-text{flex:1}
+  .drop-alert-text strong{color:var(--accent);font-size:1.1rem;display:block;margin-bottom:4px}
+  .drop-alert-text span{color:var(--muted);font-size:.9rem}
+
+  .stagger-1{animation:slideUp .5s .1s both}
+  .stagger-2{animation:slideUp .5s .2s both}
+  .stagger-3{animation:slideUp .5s .3s both}
+  .stagger-4{animation:slideUp .5s .4s both}
+  .stagger-5{animation:slideUp .5s .5s both}
+
+  @media(max-width:768px){
+    .hero h1{font-size:1.8rem}
+    .mvp-thumb{width:100%;height:auto}
+    .chart-wrap{height:260px}
+    .kpi-value{font-size:1.6rem}
+    .analytics-hero{padding:28px 20px}
+    .analytics-hero h2{font-size:1.5rem}
+  }
+  .key-row{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+  .key-row input{flex:1}
+  .key-status{width:12px;height:12px;border-radius:50%;display:inline-block;flex-shrink:0;transition:.3s}
+  .status-ok{background:var(--ok);box-shadow:0 0 8px rgba(46,213,115,.5)}
+  .status-active{background:var(--warn);box-shadow:0 0 8px rgba(253,203,110,.5)}
+  .status-error{background:var(--accent);box-shadow:0 0 8px rgba(255,71,87,.5)}
+  .status-unknown{background:var(--muted)}
+
+  /* TIMEZONE WIDGET */
+  .tz-widget{margin-top:18px;margin-bottom:18px;background:linear-gradient(135deg,rgba(255,255,255,.04),rgba(255,255,255,.02));border:1px solid var(--border);border-radius:18px;padding:20px;backdrop-filter:blur(10px);display:none}
+  .tz-widget.show{display:block;animation:slideUp .4s ease}
+  .tz-head{display:flex;align-items:center;gap:10px;margin-bottom:14px;font-size:1rem;font-weight:700;color:var(--text)}
+  .tz-search-wrap{position:relative}
+  .tz-search{width:100%;padding:12px 16px;border:2px solid var(--border);border-radius:14px;background:rgba(0,0,0,.25);color:#fff;font-size:.95rem;outline:none;transition:.3s}
+  .tz-search:focus{border-color:var(--accent2);background:rgba(0,0,0,.35)}
+  .tz-suggestions{display:none;max-height:240px;overflow-y:auto;background:rgba(0,0,0,.5);border:1px solid var(--border);border-radius:14px;margin-top:8px;backdrop-filter:blur(12px);z-index:100;position:relative}
+  .tz-suggestions.show{display:block}
+  .tz-sug-item{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;cursor:pointer;transition:.15s;border-bottom:1px solid rgba(255,255,255,.04);font-size:.88rem}
+  .tz-sug-item:last-child{border-bottom:none}
+  .tz-sug-item:hover{background:rgba(255,255,255,.08)}
+  .tz-sug-name{font-weight:700}
+  .tz-sug-zone{font-size:.75rem;color:var(--muted);font-family:'JetBrains Mono',monospace}
+  .tz-pins{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;min-height:0}
+  .tz-pin{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:20px;background:linear-gradient(135deg,var(--info),#0984e3);color:#fff;font-size:.82rem;font-weight:700;animation:slideUp .3s ease;box-shadow:0 4px 12px rgba(116,185,255,.25)}
+  .tz-pin .tz-pin-x{cursor:pointer;font-size:1rem;line-height:1;opacity:.8;transition:.2s}
+  .tz-pin .tz-pin-x:hover{opacity:1;transform:scale(1.15)}
+  .tz-conversions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .tz-conv-item{background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:10px 14px;font-size:.82rem;backdrop-filter:blur(10px);animation:fadeIn .3s ease}
+  .tz-conv-item .tz-conv-country{font-weight:700;color:var(--info);margin-bottom:4px;font-size:.78rem;text-transform:uppercase;letter-spacing:.5px}
+  .tz-conv-item .tz-conv-time{font-weight:600;color:var(--text)}
+  .tz-empty-sug{padding:14px;text-align:center;color:var(--muted);font-size:.85rem}
+
+  /* CACHE BADGES */
+  .cache-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:.7rem;font-weight:800;background:rgba(162,155,254,.1);color:var(--purple);border:1px solid rgba(162,155,254,.2);margin-left:8px;vertical-align:middle}
+  .cache-btn{background:rgba(162,155,254,.08);color:var(--purple);border:1px solid rgba(162,155,254,.15);padding:10px 18px;border-radius:12px;cursor:pointer;font-weight:700;font-size:.85rem;transition:all .3s}
+  .cache-btn:hover{background:rgba(162,155,254,.15);transform:translateY(-1px)}
+
+  /* UTC TIME ROW ENHANCEMENT */
+  .utc-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+</style>
+<base target="_blank">
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+  /* === NEW: Save Button === */
+  .save-btn {
+    position: absolute;
+    top: 16px;
+    left: 50%; transform: translateX(-50%);
+    background: linear-gradient(135deg, var(--info), #0984e3);
+    border: none;
+    border-radius: 12px;
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.82rem;
+    padding: 8px 14px;
+    cursor: pointer;
+    transition: all 0.3s;
+    box-shadow: 0 4px 15px rgba(46,213,115,0.3);
+    z-index: 10;
+    display: none;
+  }
+  .save-btn:hover { transform: scale(1.05); box-shadow: 0 6px 20px rgba(46,213,115,0.4); }
+  .save-btn.show { display: inline-block; animation: slideUp 0.3s ease; }
+
+  /* === NEW: Country Modal === */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(12px);
+    z-index: 1000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.show { display: flex; animation: fadeIn 0.3s ease; }
+  .modal-box {
+    background: linear-gradient(135deg, var(--bg3), var(--bg2));
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 28px;
+    max-width: 480px;
+    width: 100%;
+    max-height: 80vh;
+    overflow-y: auto;
+    box-shadow: var(--shadow);
+    position: relative;
+  }
+  .modal-box h3 {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .modal-close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: 0.3s;
+  }
+  .modal-close:hover { background: var(--accent); border-color: var(--accent); }
+
+  /* === NEW: Live Table Section === */
+  .live-table-section {
+    margin-top: 40px;
+    padding-top: 30px;
+    border-top: 1px solid var(--border);
+    animation: fadeIn 0.6s ease;
+  }
+  .live-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .live-refresh {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.3s;
+  }
+  .live-refresh.refreshing {
+    animation: msBlink 0.35s ease-in-out 5;
+  }
+  @keyframes msBlink {
+    0%, 100% { opacity: 1; filter: brightness(1); }
+    50% { opacity: 0.3; filter: brightness(1.6); }
+  }
+  .live-controls {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .live-sort-btn {
+    padding: 8px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--glass);
+    color: var(--text);
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.85rem;
+    transition: all 0.3s;
+    backdrop-filter: blur(10px);
+  }
+  .live-sort-btn.active {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 4px 15px rgba(255,71,87,0.25);
+  }
+  .live-sort-btn:hover:not(.active) {
+    background: rgba(255,255,255,0.08);
+    border-color: var(--border-strong);
+  }
+  .live-filter-input {
+    flex: 1;
+    min-width: 200px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 2px solid var(--border);
+    background: rgba(0,0,0,0.25);
+    color: #fff;
+    font-size: 0.9rem;
+    outline: none;
+    transition: 0.3s;
+  }
+  .live-filter-input:focus {
+    border-color: var(--accent2);
+    background: rgba(0,0,0,0.35);
+  }
+  .live-count {
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .live-sync-indicator {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 8px rgba(46,213,115,0.5);
+    display: inline-block;
+    margin-right: 6px;
+    animation: pulse 2s infinite;
+  }
+</style>
+
+<base target="_blank">
+</head>
+<body>
+<div class="app">
+
+  <!-- LANDING -->
+  <div id="page-landing" class="page active">
+    <div class="topbar"><div class="brand">Social Time Finder</div><button class="btn-icon" onclick="openSettings()">Settings</button></div>
+    <div class="hero">
+      <h1>Get Exact Timestamps</h1>
+      <p>YouTube, Instagram, Twitter/X, Facebook, Analytics<br>Upload time, Account creation, First post, Growth Analytics</p>
+    </div>
+    <div class="grid">
+      <div class="plat yt" onclick="openTool('youtube')"><div class="ico">📺</div><div class="name">YouTube</div><div class="desc">Video + Channel Timestamps</div></div>
+      <div class="plat ig" onclick="openTool('instagram')"><div class="ico">📸</div><div class="name">Instagram</div><div class="desc">Post + Account + First Post</div></div>
+      <div class="plat tw" onclick="openTool('twitter')"><div class="ico">🐦</div><div class="name">Twitter / X</div><div class="desc">Tweet + Profile + First Tweet</div></div>
+      <div class="plat fb" onclick="openTool('facebook')"><div class="ico">📘</div><div class="name">Facebook</div><div class="desc">Post + Page + First Post</div></div>
+      <div class="plat an" onclick="openTool('analytics')"><div class="tag">NEW</div><div class="ico">📊</div><div class="name">YouTube Analytics</div><div class="desc">Most Viewed, Subscribers, Drops, Daily Graphs</div></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div id="page-settings" class="page">
+    <div class="topbar"><div class="brand">Settings & API Keys</div><button class="btn-icon" onclick="goHome()">Home</button></div>
+    <div class="saved-banner" id="saveBanner">All credentials saved to browser storage!</div>
+
+    <div class="setting-group">
+      <h3>📺 YouTube Data API v3 — Multi-Key Failover</h3>
+      <div class="field">
+        <label>API Keys (add multiple — auto-rotation on quota exceed)</label>
+        <div id="yt-keys-list"></div>
+        <button class="btn-small btn-clear" onclick="YTKeyManager.add('')" style="margin-top:10px">+ Add Key</button>
+        <div style="margin-top:14px;display:flex;gap:18px;font-size:.82rem;color:var(--muted);flex-wrap:wrap">
+          <span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px rgba(46,213,115,.4)"></span>Working</span>
+          <span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:var(--warn);box-shadow:0 0 6px rgba(253,203,110,.4)"></span>Currently Using</span>
+          <span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px rgba(255,71,87,.4)"></span>Quota Exceeded / Failed</span>
+        </div>
+        <div class="hint">Get keys from <a href="https://console.cloud.google.com/" target="_blank">Google Cloud Console</a>. Add multiple projects/keys — when one hits quota, the app automatically switches to the next. Exceeded keys turn <strong style="color:var(--accent)">red</strong>; active key turns <strong style="color:var(--warn)">yellow</strong>; recovered keys turn <strong style="color:var(--ok)">green</strong> automatically on next success.</div>
+      </div>
+      <div class="row-actions">
+        <button class="btn-small btn-test" onclick="testYouTubeKey()">Test All Keys</button>
+        <button class="btn-small btn-save" onclick="saveSettings()">Save All</button>
+        <span id="status-yt"></span>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <h3>📊 YouTube Analytics API (OAuth 2.0) — Optional</h3>
+      <div class="field">
+        <label>OAuth 2.0 Access Token (for private analytics)</label>
+        <input type="text" id="set-yt-oauth" placeholder="ya29.a0AfH6SMB...">
+        <div class="hint">Required for historical subscriber & view data. Get from <a href="https://developers.google.com/oauthplayground" target="_blank">OAuth 2.0 Playground</a> with scope <code>https://www.googleapis.com/auth/yt-analytics.readonly</code>. If empty, demo data will be used to show the UI.</div>
+      </div>
+      <div class="row-actions">
+        <button class="btn-small btn-test" onclick="testYouTubeOAuth()">Test OAuth</button>
+        <button class="btn-small btn-save" onclick="saveSettings()">Save All</button>
+        <span id="status-yt-oauth"></span>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <h3>🐦 Twitter / X API v2</h3>
+      <div class="field">
+        <label>Bearer Token</label>
+        <input type="text" id="set-tw-bearer" placeholder="AAAAAAAAAAAAAAAAAAAAAAA...">
+        <div class="hint">From <a href="https://developer.twitter.com/en/portal/dashboard" target="_blank">Twitter Dev Portal</a>.</div>
+      </div>
+      <div class="row-actions">
+        <button class="btn-small btn-test" onclick="testTwitterKey()">Test Token</button>
+        <button class="btn-small btn-save" onclick="saveSettings()">Save All</button>
+        <span id="status-tw"></span>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <h3>📘 Facebook Graph API</h3>
+      <div class="field">
+        <label>Access Token</label>
+        <input type="text" id="set-fb-token" placeholder="EAAG...">
+        <div class="hint">From <a href="https://developers.facebook.com/tools/explorer/" target="_blank">Graph API Explorer</a>.</div>
+      </div>
+      <div class="row-actions">
+        <button class="btn-small btn-test" onclick="testFacebookKey()">Test Token</button>
+        <button class="btn-small btn-save" onclick="saveSettings()">Save All</button>
+        <span id="status-fb"></span>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <h3>🗑️ Cache Management</h3>
+      <div class="field">
+        <label>Local Cache</label>
+        <div class="hint">Channel searches and video/channel info are cached for 24 hours to save API quota. Clear cache if data seems outdated.</div>
+      </div>
+      <div class="row-actions">
+        <button class="btn-small btn-clear" onclick="CacheManager.clear();alert('Cache cleared!');">Clear All Cache</button>
+        <span id="status-cache"></span>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <h3>📸 Instagram</h3>
+      <div class="field">
+        <label>Graph API Access Token</label>
+        <input type="text" id="set-ig-token" placeholder="IGQ...">
+        <div class="hint">Instagram Graph API token (Business/Creator account).</div>
+      </div>
+      <div class="field">
+        <label>Session Cookie Fallback (optional)</label>
+        <textarea id="set-ig-cookie" placeholder="sessionid=ABC123; ds_user_id=123456; csrftoken=XYZ"></textarea>
+        <div class="hint">Paste cookies from browser DevTools. <strong style="color:var(--accent)">Keep secret.</strong></div>
+      </div>
+      <div class="row-actions">
+        <button class="btn-small btn-test" onclick="testInstagramKey()">Test Token</button>
+        <button class="btn-small btn-save" onclick="saveSettings()">Save All</button>
+        <button class="btn-small btn-clear" onclick="clearAllSettings()">Clear All Saved Data</button>
+        <span id="status-ig"></span>
+      </div>
+    </div>
+  </div>
+
+
+    <div class="setting-group">
+      <h3>🔗 Google Sheets Integration</h3>
+      <div id="gauth-connect" style="margin-bottom:16px">
+        <button class="btn-small btn-save" onclick="GoogleAuth.connect()">🔗 Connect Google Account</button>
+        <div class="hint">Connect your Google account to save channel data directly to a spreadsheet named <strong>SOCIAL MEDIA</strong>.</div>
+      </div>
+      <div id="gauth-connected" style="display:inline-block">
+        <div class="field">
+          <label>Connected Account</label>
+          <div style="display:flex;align-items:center;gap:10px">
+            <span class="status-pill pill-ok" id="gauth-status">Connected</span>
+            <span id="gauth-email" style="color:var(--muted);font-size:.9rem"></span>
+          </div>
+        </div>
+        <div class="field">
+          <label>Target Spreadsheet</label>
+          <input type="text" id="gsheet-id-display" readonly placeholder="SOCIAL MEDIA" style="background:rgba(46,213,115,.05);border-color:rgba(46,213,115,.2);color:var(--ok)">
+          <div class="hint">Data is saved to <code>SOCIAL MEDIA</code> sheet automatically. If it doesn't exist, it will be created on first save.</div>
+        </div>
+        <div class="row-actions">
+          <button class="btn-small btn-clear" onclick="GoogleAuth.disconnect()">Disconnect</button>
+          <button class="btn-small btn-test" onclick="SheetsManager.testConnection()">Test Sheet</button>
+          <span id="status-gsheet"></span>
+        </div>
+      </div>
+    </div>
+
+  <!-- YOUTUBE -->
+  <div id="page-youtube" class="page">
+    <div class="topbar"><div class="brand">YouTube</div><button class="btn-icon" onclick="openSettings()">Settings</button></div>
+    <div class="tool-head"><button class="btn-icon" onclick="goHome()">Back</button><h2>Video + Channel Timestamps</h2><span id="yt-cache-badge"></span></div>
+    <div class="input-box">
+      <label>YouTube Video URL, Channel URL, or Channel Name</label>
+      <input id="yt-input" placeholder="Paste video link, channel link, or type a channel name..." autocomplete="off" oninput="onYTInput(this.value)" onkeydown="if(event.key==='Enter')analyzeYouTube()">
+      <div id="yt-suggestions" class="suggestions-box"></div>
+      <button class="action-btn" id="yt-btn" onclick="analyzeYouTube()">Analyze</button>
+    </div>
+    <div id="yt-search-results" class="ch-results">
+      <div class="ch-results-title">Search Results — Pick a Channel</div>
+      <div id="yt-search-grid" class="ch-grid"></div>
+    </div>
+    <div class="error" id="yt-error"></div>
+    <div class="progress" id="yt-progress"></div>
+    <div class="results" id="yt-results">
+    <div class="tz-widget" id="yt-tz-widget">
+      <div class="tz-head">🌍 Convert UTC to Local Time</div>
+      <div class="tz-search-wrap">
+        <input type="text" class="tz-search" id="yt-tz-search" placeholder="Type country name (e.g., India, Japan, USA)..." autocomplete="off" oninput="TZManager.onInput(this.value,'yt')">
+        <div class="tz-suggestions" id="yt-tz-suggestions"></div>
+      </div>
+      <div class="tz-pins" id="yt-tz-pins"></div>
+      <div class="tz-conversions" id="yt-tz-conversions"></div>
+    </div>
+
+      <div class="card" id="yt-card-video"><div class="badge badge-ok">THIS VIDEO</div>
+        <h4>Video Details</h4>
+        <div class="kv"><div class="k">Title</div><div class="v" id="yt-v-title">-</div></div>
+        <div class="kv"><div class="k">Upload Date</div><div class="v" id="yt-v-date">-</div></div>
+        <div class="kv"><div class="k">Exact Time</div><div class="v hl" id="yt-v-time">-</div></div>
+      </div>
+      <div class="card"><div class="badge badge-ok">CHANNEL</div>
+        <button class="save-btn" id="yt-save-btn" onclick="SaveFlow.fromYouTube()" style="display:inline-block">Save to Sheet</button>
+        <h4>Channel Details</h4>
+        <div class="kv"><div class="k">Channel Name</div><div class="v" id="yt-c-name">-</div></div>
+        <div class="kv"><div class="k">Created Date</div><div class="v" id="yt-c-date">-</div></div>
+        <div class="kv"><div class="k">Exact Creation Time</div><div class="v hl" id="yt-c-time">-</div></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- INSTAGRAM -->
+  <div id="page-instagram" class="page">
+    <div class="topbar"><div class="brand">Instagram</div><button class="btn-icon" onclick="openSettings()">Settings</button></div>
+    <div class="tool-head"><button class="btn-icon" onclick="goHome()">Back</button><h2>Post + Account + First Post</h2></div>
+    <div class="input-box">
+      <label>Instagram Post / Reel URL</label>
+      <input id="ig-url" placeholder="https://www.instagram.com/p/SHORTCODE/">
+      <button class="action-btn" id="ig-btn" onclick="analyzeInstagram()">Analyze</button>
+    </div>
+    <div class="error" id="ig-error"></div>
+    <div class="progress" id="ig-progress"></div>
+    <div class="results" id="ig-results">
+    <div class="tz-widget" id="ig-tz-widget">
+      <div class="tz-head">🌍 Convert UTC to Local Time</div>
+      <div class="tz-search-wrap">
+        <input type="text" class="tz-search" id="ig-tz-search" placeholder="Type country name (e.g., India, Japan, USA)..." autocomplete="off" oninput="TZManager.onInput(this.value,'ig')">
+        <div class="tz-suggestions" id="ig-tz-suggestions"></div>
+      </div>
+      <div class="tz-pins" id="ig-tz-pins"></div>
+      <div class="tz-conversions" id="ig-tz-conversions"></div>
+    </div>
+
+      <div class="card"><div class="badge badge-ok">THIS POST</div>
+        <h4>Post Details</h4>
+        <div class="kv"><div class="k">Caption</div><div class="v" id="ig-p-caption">-</div></div>
+        <div class="kv"><div class="k">Post Date</div><div class="v" id="ig-p-date">-</div></div>
+        <div class="kv"><div class="k">Exact Time</div><div class="v hl" id="ig-p-time">-</div></div>
+      </div>
+      <div class="card"><div class="badge badge-warn">ACCOUNT</div>
+        <h4>Account Info</h4>
+        <div class="kv"><div class="k">Username</div><div class="v" id="ig-a-user">-</div></div>
+        <div class="kv"><div class="k">Account Created</div><div class="v" id="ig-a-date">-</div></div>
+        <div class="note">Instagram does not expose exact account creation time publicly.</div>
+      </div>
+      <div class="card"><div class="badge badge-warn">FIRST POST</div>
+        <h4>First Ever Post</h4>
+        <div class="kv"><div class="k">Status</div><div class="v" id="ig-f-status">Requires Instagram Graph API Token</div></div>
+        <div class="note" id="ig-f-note">With a Graph API token, we can paginate all media to find the oldest.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TWITTER -->
+  <div id="page-twitter" class="page">
+    <div class="topbar"><div class="brand">Twitter / X</div><button class="btn-icon" onclick="openSettings()">Settings</button></div>
+    <div class="tool-head"><button class="btn-icon" onclick="goHome()">Back</button><h2>Tweet + Profile + First Tweet</h2></div>
+    <div class="input-box">
+      <label>Tweet / X URL</label>
+      <input id="tw-url" placeholder="https://x.com/username/status/1234567890123456789">
+      <button class="action-btn" id="tw-btn" onclick="analyzeTwitter()">Analyze</button>
+    </div>
+    <div class="error" id="tw-error"></div>
+    <div class="progress" id="tw-progress"></div>
+    <div class="results" id="tw-results">
+    <div class="tz-widget" id="tw-tz-widget">
+      <div class="tz-head">🌍 Convert UTC to Local Time</div>
+      <div class="tz-search-wrap">
+        <input type="text" class="tz-search" id="tw-tz-search" placeholder="Type country name (e.g., India, Japan, USA)..." autocomplete="off" oninput="TZManager.onInput(this.value,'tw')">
+        <div class="tz-suggestions" id="tw-tz-suggestions"></div>
+      </div>
+      <div class="tz-pins" id="tw-tz-pins"></div>
+      <div class="tz-conversions" id="tw-tz-conversions"></div>
+    </div>
+
+      <div class="card"><div class="badge badge-ok">THIS TWEET</div>
+        <h4>Tweet Details</h4>
+        <div class="kv"><div class="k">Author</div><div class="v" id="tw-t-author">-</div></div>
+        <div class="kv"><div class="k">Text</div><div class="v" id="tw-t-text">-</div></div>
+        <div class="kv"><div class="k">Date</div><div class="v" id="tw-t-date">-</div></div>
+        <div class="kv"><div class="k">Exact Time</div><div class="v hl" id="tw-t-time">-</div></div>
+      </div>
+      <div class="card"><div class="badge badge-ok">PROFILE</div>
+        <h4>Profile Info</h4>
+        <div class="kv"><div class="k">Handle</div><div class="v" id="tw-p-handle">-</div></div>
+        <div class="kv"><div class="k">Account Created</div><div class="v hl" id="tw-p-date">-</div></div>
+        <div class="note">With Twitter API v2 Bearer Token, exact account creation timestamp is available!</div>
+      </div>
+      <div class="card"><div class="badge badge-warn">FIRST TWEET</div>
+        <h4>First Ever Tweet</h4>
+        <div class="kv"><div class="k">Text</div><div class="v" id="tw-f-text">-</div></div>
+        <div class="kv"><div class="k">Date</div><div class="v" id="tw-f-date">-</div></div>
+        <div class="kv"><div class="k">Exact Time</div><div class="v hl" id="tw-f-time">-</div></div>
+        <div class="note" id="tw-f-note">Requires Twitter Bearer Token in Settings to paginate the full timeline.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FACEBOOK -->
+  <div id="page-facebook" class="page">
+    <div class="topbar"><div class="brand">Facebook</div><button class="btn-icon" onclick="openSettings()">Settings</button></div>
+    <div class="tool-head"><button class="btn-icon" onclick="goHome()">Back</button><h2>Post + Page + First Post</h2></div>
+    <div class="input-box">
+      <label>Facebook Post / Video URL</label>
+      <input id="fb-url" placeholder="https://www.facebook.com/.../posts/123...">
+      <button class="action-btn" id="fb-btn" onclick="analyzeFacebook()">Analyze</button>
+    </div>
+    <div class="error" id="fb-error"></div>
+    <div class="progress" id="fb-progress"></div>
+    <div class="results" id="fb-results">
+    <div class="tz-widget" id="fb-tz-widget">
+      <div class="tz-head">🌍 Convert UTC to Local Time</div>
+      <div class="tz-search-wrap">
+        <input type="text" class="tz-search" id="fb-tz-search" placeholder="Type country name (e.g., India, Japan, USA)..." autocomplete="off" oninput="TZManager.onInput(this.value,'fb')">
+        <div class="tz-suggestions" id="fb-tz-suggestions"></div>
+      </div>
+      <div class="tz-pins" id="fb-tz-pins"></div>
+      <div class="tz-conversions" id="fb-tz-conversions"></div>
+    </div>
+
+      <div class="card"><div class="badge badge-ok">THIS POST</div>
+        <h4>Post Details</h4>
+        <div class="kv"><div class="k">Preview</div><div class="v" id="fb-p-title">-</div></div>
+        <div class="kv"><div class="k">Date</div><div class="v" id="fb-p-date">-</div></div>
+        <div class="kv"><div class="k">Exact Time</div><div class="v hl" id="fb-p-time">-</div></div>
+      </div>
+      <div class="card"><div class="badge badge-warn">PAGE / PROFILE</div>
+        <h4>Page Info</h4>
+        <div class="kv"><div class="k">Name</div><div class="v" id="fb-a-name">-</div></div>
+        <div class="kv"><div class="k">Created</div><div class="v" id="fb-a-date">-</div></div>
+        <div class="note">Facebook Graph API provides page creation time with a valid token.</div>
+      </div>
+      <div class="card"><div class="badge badge-warn">FIRST POST</div>
+        <h4>First Ever Post</h4>
+        <div class="kv"><div class="k">Preview</div><div class="v" id="fb-f-text">-</div></div>
+        <div class="kv"><div class="k">Date</div><div class="v" id="fb-f-date">-</div></div>
+        <div class="kv"><div class="k">Exact Time</div><div class="v hl" id="fb-f-time">-</div></div>
+        <div class="note" id="fb-f-note">Requires Facebook Access Token in Settings to paginate posts.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- YOUTUBE ANALYTICS DASHBOARD -->
+  <div id="page-analytics" class="page">
+    <div class="topbar"><div class="brand">YouTube Analytics</div><button class="btn-icon" onclick="openSettings()">Settings</button></div>
+    <div class="tool-head"><button class="btn-icon" onclick="goHome()">Back</button><h2>Channel Growth Intelligence</h2></div>
+
+    <div class="analytics-hero">
+      <h2>Industry-Level Channel Analytics</h2>
+      <p>Most viewed video deep-dive. Daily subscriber growth from channel birth. Drop detection. Views timeline. Full data tables with export.</p>
+    </div>
+
+    <div class="input-box">
+      <label>YouTube Channel URL, Handle, or Name</label>
+      <input id="an-input" placeholder="Paste channel link (youtube.com/@handle) or type a channel name..." autocomplete="off" oninput="onAnalyticsInput(this.value)" onkeydown="if(event.key==='Enter')analyzeAnalytics()">
+      <div id="an-suggestions" class="suggestions-box"></div>
+      <div style="display:flex;gap:12px;margin-top:14px;flex-wrap:wrap">
+        <button class="action-btn" style="flex:1;min-width:200px;margin-top:0" id="an-btn" onclick="analyzeAnalytics()">Analyze Channel</button>
+        <button class="btn-small btn-demo" style="padding:14px 24px;font-size:1rem" onclick="loadDemoAnalytics()">Load Demo Data</button>
+      </div>
+    </div>
+
+    <div id="an-search-results" class="ch-results">
+      <div class="ch-results-title">Search Results — Pick a Channel</div>
+      <div id="an-search-grid" class="ch-grid"></div>
+    </div>
+
+    <div class="error" id="an-error"></div>
+    <div class="progress" id="an-progress"></div>
+
+    <div class="drop-alert" id="drop-alert">
+      <div class="drop-alert-icon">📉</div>
+      <div class="drop-alert-text">
+        <strong>Major Subscriber Drop Detected!</strong>
+        <span id="drop-alert-msg">On 2024-03-15, channel lost 12,450 subscribers (biggest single-day drop since creation).</span>
+      </div>
+    </div>
+
+    <div class="results" id="an-results">
+      <div class="kpi-grid stagger-1">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Subscribers</div>
+          <div class="kpi-value" id="kpi-subs">0</div>
+          <div class="kpi-change kpi-up" id="kpi-subs-change">+0 today</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Views</div>
+          <div class="kpi-value" id="kpi-views">0</div>
+          <div class="kpi-change kpi-up" id="kpi-views-change">+0 today</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Videos</div>
+          <div class="kpi-value" id="kpi-videos">0</div>
+          <div class="kpi-change kpi-neutral">lifetime</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Channel Age</div>
+          <div class="kpi-value" id="kpi-age">0d</div>
+          <div class="kpi-change kpi-neutral" id="kpi-age-since">Since —</div>
+        </div>
+      </div>
+
+    <div class="tz-widget" id="an-tz-widget">
+      <div class="tz-head">🌍 Convert UTC to Local Time</div>
+      <div class="tz-search-wrap">
+        <input type="text" class="tz-search" id="an-tz-search" placeholder="Type country name (e.g., India, Japan, USA)..." autocomplete="off" oninput="TZManager.onInput(this.value,'an')">
+        <div class="tz-suggestions" id="an-tz-suggestions"></div>
+      </div>
+      <div class="tz-pins" id="an-tz-pins"></div>
+      <div class="tz-conversions" id="an-tz-conversions"></div>
+    </div>
+
+      <div class="section-title stagger-2"><span>🏆</span> Most Viewed Video</div>
+      <div class="mvp-card stagger-2" id="mvp-card">
+        <div class="mvp-header">
+          <img class="mvp-thumb" id="mvp-thumb" src="" alt="Thumbnail" style="display:inline-block">
+          <div class="mvp-info">
+            <div class="mvp-title" id="mvp-title">—</div>
+            <div class="mvp-meta">
+              <div class="mvp-meta-item">📅 <span id="mvp-date">—</span></div>
+              <div class="mvp-meta-item">⏰ <span id="mvp-time">—</span></div>
+              <div class="mvp-meta-item">👤 <span id="mvp-channel">—</span></div>
+            </div>
+            <div class="mvp-stats">
+              <div class="mvp-stat"><div class="mvp-stat-v td-hl" id="mvp-views">0</div><div class="mvp-stat-l">Views</div></div>
+              <div class="mvp-stat"><div class="mvp-stat-v" id="mvp-likes">0</div><div class="mvp-stat-l">Likes</div></div>
+              <div class="mvp-stat"><div class="mvp-stat-v" id="mvp-comments">0</div><div class="mvp-stat-l">Comments</div></div>
+              <div class="mvp-stat"><div class="mvp-stat-v" id="mvp-duration">0:00</div><div class="mvp-stat-l">Duration</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Metric</th><th>Value</th><th>Performance</th></tr></thead>
+            <tbody id="mvp-table-body">
+              <tr><td>Views</td><td class="td-num td-hl" id="mvp-t-views">—</td><td><span class="badge-td" style="background:rgba(254,202,87,.1);color:var(--warn)">Top 1%</span></td></tr>
+              <tr><td>Likes</td><td class="td-num" id="mvp-t-likes">—</td><td><span class="badge-td" style="background:rgba(46,213,115,.1);color:var(--ok)">Excellent</span></td></tr>
+              <tr><td>Comments</td><td class="td-num" id="mvp-t-comments">—</td><td><span class="badge-td" style="background:rgba(116,185,255,.1);color:var(--info)">Good</span></td></tr>
+              <tr><td>Upload Date</td><td id="mvp-t-date">—</td><td>—</td></tr>
+              <tr><td>Exact Time</td><td class="td-hl" id="mvp-t-time">—</td><td>—</td></tr>
+              <tr><td>Video ID</td><td class="td-num" id="mvp-t-id">—</td><td>—</td></tr>
+              <tr><td>Duration</td><td class="td-num" id="mvp-t-duration">—</td><td>—</td></tr>
+              <tr><td>Engagement Rate</td><td class="td-num" id="mvp-t-eng">—</td><td id="mvp-t-eng-badge">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="section-title stagger-3"><span>📊</span> Growth Charts — From Channel Birth to Today</div>
+      <div class="chart-grid stagger-3">
+        <div class="chart-box">
+          <h3><span class="dot" style="background:linear-gradient(135deg,var(--ok),#20bf6b)"></span> Daily Subscribers</h3>
+          <div class="chart-wrap"><canvas id="chart-subs"></canvas></div>
+        </div>
+        <div class="chart-box">
+          <h3><span class="dot" style="background:linear-gradient(135deg,var(--info),#0984e3)"></span> Daily Views</h3>
+          <div class="chart-wrap"><canvas id="chart-views"></canvas></div>
+        </div>
+      </div>
+
+      <div class="chart-grid stagger-4">
+        <div class="chart-box">
+          <h3><span class="dot" style="background:linear-gradient(135deg,var(--warn),#e1b12c)"></span> Subscriber Change (Delta per day)</h3>
+          <div class="chart-wrap"><canvas id="chart-subs-delta"></canvas></div>
+        </div>
+        <div class="chart-box">
+          <h3><span class="dot" style="background:linear-gradient(135deg,var(--accent),var(--accent2))"></span> Cumulative Growth</h3>
+          <div class="chart-wrap"><canvas id="chart-cumulative"></canvas></div>
+        </div>
+      </div>
+
+      <div class="section-title stagger-4"><span>📉</span> Drop Analysis — Where Subscribers Fell</div>
+      <div class="table-container stagger-4">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:12px">
+          <h3 style="margin:0">Worst Performing Days</h3>
+          <button class="btn-small btn-export" onclick="exportTable('drop-table')">Export CSV</button>
+        </div>
+        <div class="table-wrap">
+          <table id="drop-table">
+            <thead>
+              <tr><th>Rank</th><th>Date</th><th>Subscribers Lost</th><th>Drop %</th><th>7-Day Avg Before</th><th>Severity</th></tr>
+            </thead>
+            <tbody id="drop-table-body">
+              <tr><td colspan="6" style="text-align:center;color:var(--muted)">Analyze a channel to see drop data</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="section-title stagger-5"><span>📋</span> Full Daily Data — Subscribers</div>
+      <div class="table-container stagger-5">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:12px">
+          <h3 style="margin:0">Every Day Since Channel Creation</h3>
+          <button class="btn-small btn-export" onclick="exportTable('subs-table')">Export CSV</button>
+        </div>
+        <div class="table-wrap">
+          <table id="subs-table">
+            <thead>
+              <tr><th>Date</th><th>Subscribers</th><th>Change</th><th>Change %</th><th>Status</th><th>Week Day</th></tr>
+            </thead>
+            <tbody id="subs-table-body">
+              <tr><td colspan="6" style="text-align:center;color:var(--muted)">Analyze a channel to see daily data</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="section-title"><span>📋</span> Full Daily Data — Views</div>
+      <div class="table-container">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:12px">
+          <h3 style="margin:0">Every Day Since Channel Creation</h3>
+          <button class="btn-small btn-export" onclick="exportTable('views-table')">Export CSV</button>
+        </div>
+        <div class="table-wrap">
+          <table id="views-table">
+            <thead>
+              <tr><th>Date</th><th>Views</th><th>Change</th><th>Change %</th><th>Status</th><th>Week Day</th></tr>
+            </thead>
+            <tbody id="views-table-body">
+              <tr><td colspan="6" style="text-align:center;color:var(--muted)">Analyze a channel to see daily data</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="section-title"><span>🗓️</span> Weekly Summary</div>
+      <div class="table-container">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:12px">
+          <h3 style="margin:0">Week-by-Week Breakdown</h3>
+          <button class="btn-small btn-export" onclick="exportTable('week-table')">Export CSV</button>
+        </div>
+        <div class="table-wrap">
+          <table id="week-table">
+            <thead>
+              <tr><th>Week Start</th><th>Week End</th><th>Avg Subs/Day</th><th>Total Gain</th><th>Total Loss</th><th>Net Change</th><th>Best Day</th><th>Worst Day</th></tr>
+            </thead>
+            <tbody id="week-table-body">
+              <tr><td colspan="8" style="text-align:center;color:var(--muted)">Analyze a channel to see weekly data</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ================= STORAGE ================= */
+const Storage={
+  get:(k,def='')=>localStorage.getItem('sm_'+k)||def,
+  set:(k,v)=>localStorage.setItem('sm_'+k,v),
+  del:k=>localStorage.removeItem('sm_'+k),
+  clear:()=>{['yt_key','yt_keys','yt_oauth','tw_bearer','fb_token','ig_token','ig_cookie'].forEach(k=>localStorage.removeItem('sm_'+k));}
+};
+/* ================= YT MULTI-KEY MANAGER ================= */
+const YTKeyManager={
+  list:()=>{try{return JSON.parse(Storage.get('yt_keys','[]'));}catch(e){return[];}},
+  save:()=>{const arr=[];document.querySelectorAll('.key-row input').forEach(i=>{const v=i.value.trim();if(v)arr.push({key:v,status:'unknown',lastTest:null});});Storage.set('yt_keys',JSON.stringify(arr));},
+  add:(val='')=>{const wrap=$('yt-keys-list');const row=document.createElement('div');row.className='key-row';row.innerHTML=`<span class="key-status status-unknown"></span><input type="text" placeholder="AIzaSy..." value="${val.replace(/"/g,'&quot;')}"><button class="btn-small btn-clear" onclick="this.parentElement.remove()" style="padding:6px 12px;font-size:.75rem">Remove</button>`;wrap.appendChild(row);},
+  render:()=>{const wrap=$('yt-keys-list');wrap.innerHTML='';const arr=YTKeyManager.list();if(!arr.length){YTKeyManager.add();return;}arr.forEach(k=>YTKeyManager.add(k.key||''));},
+  get:()=>{const arr=YTKeyManager.list();const ok=arr.filter(k=>k.status!=='error');if(ok.length)return ok[0].key;return arr.length?arr[0].key:Storage.get('yt_key');},
+  mark:(key,status)=>{const arr=YTKeyManager.list();const i=arr.findIndex(k=>k.key===key);if(i>-1){arr[i].status=status;arr[i].lastTest=Date.now();Storage.set('yt_keys',JSON.stringify(arr));YTKeyManager.updateUI();}},
+  updateUI:()=>{const arr=YTKeyManager.list();const rows=document.querySelectorAll('.key-row');rows.forEach((row,idx)=>{const inp=row.querySelector('input');const dot=row.querySelector('.key-status');if(!inp||!dot)return;const data=arr.find(k=>k.key===inp.value.trim());if(!data){dot.className='key-status status-unknown';return;}dot.className='key-status status-'+data.status;});},
+  rotate:async()=>{const arr=YTKeyManager.list();const active=arr.findIndex(k=>k.status!=='error');if(active>-1){arr[active].status='error';Storage.set('yt_keys',JSON.stringify(arr));YTKeyManager.updateUI();}const next=arr.find(k=>k.status!=='error');return next?next.key:null;}
+};
+
+
+
+/* ================= CACHE MANAGER ================= */
+const CacheManager={
+  prefix:'sm_cache_',
+  get(key){
+    try{
+      const raw=localStorage.getItem(this.prefix+key);
+      if(!raw)return null;
+      const data=JSON.parse(raw);
+      if(Date.now()>data.expiry){localStorage.removeItem(this.prefix+key);return null;}
+      return data.value;
+    }catch(e){return null;}
+  },
+  set(key,value,ttlMs=86400000){
+    localStorage.setItem(this.prefix+key,JSON.stringify({value,expiry:Date.now()+ttlMs,created:Date.now()}));
+  },
+  clear(){Object.keys(localStorage).forEach(k=>{if(k.startsWith(this.prefix))localStorage.removeItem(k);});},
+  badge(fromCache){
+    return fromCache?'<span class="cache-badge" title="Served from cache">⚡ Cached</span>':'';
+  }
+};
+
+/* ================= TIMEZONE DATA (IANA Standard) ================= */
+const TZ_DATA=[
+{c:"Afghanistan",z:"Asia/Kabul"},{c:"Albania",z:"Europe/Tirane"},{c:"Algeria",z:"Africa/Algiers"},{c:"Andorra",z:"Europe/Andorra"},{c:"Angola",z:"Africa/Luanda"},{c:"Antigua and Barbuda",z:"America/Antigua"},{c:"Argentina",z:"America/Argentina/Buenos_Aires"},{c:"Armenia",z:"Asia/Yerevan"},{c:"Australia",z:"Australia/Sydney"},{c:"Austria",z:"Europe/Vienna"},{c:"Azerbaijan",z:"Asia/Baku"},{c:"Bahamas",z:"America/Nassau"},{c:"Bahrain",z:"Asia/Bahrain"},{c:"Bangladesh",z:"Asia/Dhaka"},{c:"Barbados",z:"America/Barbados"},{c:"Belarus",z:"Europe/Minsk"},{c:"Belgium",z:"Europe/Brussels"},{c:"Belize",z:"America/Belize"},{c:"Benin",z:"Africa/Porto-Novo"},{c:"Bhutan",z:"Asia/Thimphu"},{c:"Bolivia",z:"America/La_Paz"},{c:"Bosnia and Herzegovina",z:"Europe/Sarajevo"},{c:"Botswana",z:"Africa/Gaborone"},{c:"Brazil",z:"America/Sao_Paulo"},{c:"Brunei",z:"Asia/Brunei"},{c:"Bulgaria",z:"Europe/Sofia"},{c:"Burkina Faso",z:"Africa/Ouagadougou"},{c:"Burundi",z:"Africa/Bujumbura"},{c:"Cambodia",z:"Asia/Phnom_Penh"},{c:"Cameroon",z:"Africa/Douala"},{c:"Canada",z:"America/Toronto"},{c:"Cape Verde",z:"Atlantic/Cape_Verde"},{c:"Central African Republic",z:"Africa/Bangui"},{c:"Chad",z:"Africa/Ndjamena"},{c:"Chile",z:"America/Santiago"},{c:"China",z:"Asia/Shanghai"},{c:"Colombia",z:"America/Bogota"},{c:"Comoros",z:"Indian/Comoro"},{c:"Congo",z:"Africa/Brazzaville"},{c:"Costa Rica",z:"America/Costa_Rica"},{c:"Croatia",z:"Europe/Zagreb"},{c:"Cuba",z:"America/Havana"},{c:"Cyprus",z:"Asia/Nicosia"},{c:"Czech Republic",z:"Europe/Prague"},{c:"Denmark",z:"Europe/Copenhagen"},{c:"Djibouti",z:"Africa/Djibouti"},{c:"Dominica",z:"America/Dominica"},{c:"Dominican Republic",z:"America/Santo_Domingo"},{c:"Ecuador",z:"America/Guayaquil"},{c:"Egypt",z:"Africa/Cairo"},{c:"El Salvador",z:"America/El_Salvador"},{c:"Equatorial Guinea",z:"Africa/Malabo"},{c:"Eritrea",z:"Africa/Asmara"},{c:"Estonia",z:"Europe/Tallinn"},{c:"Eswatini",z:"Africa/Mbabane"},{c:"Ethiopia",z:"Africa/Addis_Ababa"},{c:"Fiji",z:"Pacific/Fiji"},{c:"Finland",z:"Europe/Helsinki"},{c:"France",z:"Europe/Paris"},{c:"Gabon",z:"Africa/Libreville"},{c:"Gambia",z:"Africa/Banjul"},{c:"Georgia",z:"Asia/Tbilisi"},{c:"Germany",z:"Europe/Berlin"},{c:"Ghana",z:"Africa/Accra"},{c:"Greece",z:"Europe/Athens"},{c:"Grenada",z:"America/Grenada"},{c:"Guatemala",z:"America/Guatemala"},{c:"Guinea",z:"Africa/Conakry"},{c:"Guinea-Bissau",z:"Africa/Bissau"},{c:"Guyana",z:"America/Guyana"},{c:"Haiti",z:"America/Port-au-Prince"},{c:"Honduras",z:"America/Tegucigalpa"},{c:"Hungary",z:"Europe/Budapest"},{c:"Iceland",z:"Atlantic/Reykjavik"},{c:"India",z:"Asia/Kolkata"},{c:"Indonesia",z:"Asia/Jakarta"},{c:"Iran",z:"Asia/Tehran"},{c:"Iraq",z:"Asia/Baghdad"},{c:"Ireland",z:"Europe/Dublin"},{c:"Israel",z:"Asia/Jerusalem"},{c:"Italy",z:"Europe/Rome"},{c:"Jamaica",z:"America/Jamaica"},{c:"Japan",z:"Asia/Tokyo"},{c:"Jordan",z:"Asia/Amman"},{c:"Kazakhstan",z:"Asia/Almaty"},{c:"Kenya",z:"Africa/Nairobi"},{c:"Kiribati",z:"Pacific/Tarawa"},{c:"Kuwait",z:"Asia/Kuwait"},{c:"Kyrgyzstan",z:"Asia/Bishkek"},{c:"Laos",z:"Asia/Vientiane"},{c:"Latvia",z:"Europe/Riga"},{c:"Lebanon",z:"Asia/Beirut"},{c:"Lesotho",z:"Africa/Maseru"},{c:"Liberia",z:"Africa/Monrovia"},{c:"Libya",z:"Africa/Tripoli"},{c:"Liechtenstein",z:"Europe/Vaduz"},{c:"Lithuania",z:"Europe/Vilnius"},{c:"Luxembourg",z:"Europe/Luxembourg"},{c:"Madagascar",z:"Indian/Antananarivo"},{c:"Malawi",z:"Africa/Blantyre"},{c:"Malaysia",z:"Asia/Kuala_Lumpur"},{c:"Maldives",z:"Indian/Maldives"},{c:"Mali",z:"Africa/Bamako"},{c:"Malta",z:"Europe/Malta"},{c:"Marshall Islands",z:"Pacific/Majuro"},{c:"Mauritania",z:"Africa/Nouakchott"},{c:"Mauritius",z:"Indian/Mauritius"},{c:"Mexico",z:"America/Mexico_City"},{c:"Micronesia",z:"Pacific/Pohnpei"},{c:"Moldova",z:"Europe/Chisinau"},{c:"Monaco",z:"Europe/Monaco"},{c:"Mongolia",z:"Asia/Ulaanbaatar"},{c:"Montenegro",z:"Europe/Podgorica"},{c:"Morocco",z:"Africa/Casablanca"},{c:"Mozambique",z:"Africa/Maputo"},{c:"Myanmar",z:"Asia/Yangon"},{c:"Namibia",z:"Africa/Windhoek"},{c:"Nauru",z:"Pacific/Nauru"},{c:"Nepal",z:"Asia/Kathmandu"},{c:"Netherlands",z:"Europe/Amsterdam"},{c:"New Zealand",z:"Pacific/Auckland"},{c:"Nicaragua",z:"America/Managua"},{c:"Niger",z:"Africa/Niamey"},{c:"Nigeria",z:"Africa/Lagos"},{c:"North Korea",z:"Asia/Pyongyang"},{c:"North Macedonia",z:"Europe/Skopje"},{c:"Norway",z:"Europe/Oslo"},{c:"Oman",z:"Asia/Muscat"},{c:"Pakistan",z:"Asia/Karachi"},{c:"Palau",z:"Pacific/Palau"},{c:"Panama",z:"America/Panama"},{c:"Papua New Guinea",z:"Pacific/Port_Moresby"},{c:"Paraguay",z:"America/Asuncion"},{c:"Peru",z:"America/Lima"},{c:"Philippines",z:"Asia/Manila"},{c:"Poland",z:"Europe/Warsaw"},{c:"Portugal",z:"Europe/Lisbon"},{c:"Qatar",z:"Asia/Qatar"},{c:"Romania",z:"Europe/Bucharest"},{c:"Russia",z:"Europe/Moscow"},{c:"Rwanda",z:"Africa/Kigali"},{c:"Saint Kitts and Nevis",z:"America/St_Kitts"},{c:"Saint Lucia",z:"America/St_Lucia"},{c:"Saint Vincent",z:"America/St_Vincent"},{c:"Samoa",z:"Pacific/Apia"},{c:"San Marino",z:"Europe/San_Marino"},{c:"Saudi Arabia",z:"Asia/Riyadh"},{c:"Senegal",z:"Africa/Dakar"},{c:"Serbia",z:"Europe/Belgrade"},{c:"Seychelles",z:"Indian/Mahe"},{c:"Sierra Leone",z:"Africa/Freetown"},{c:"Singapore",z:"Asia/Singapore"},{c:"Slovakia",z:"Europe/Bratislava"},{c:"Slovenia",z:"Europe/Ljubljana"},{c:"Solomon Islands",z:"Pacific/Guadalcanal"},{c:"Somalia",z:"Africa/Mogadishu"},{c:"South Africa",z:"Africa/Johannesburg"},{c:"South Korea",z:"Asia/Seoul"},{c:"South Sudan",z:"Africa/Juba"},{c:"Spain",z:"Europe/Madrid"},{c:"Sri Lanka",z:"Asia/Colombo"},{c:"Sudan",z:"Africa/Khartoum"},{c:"Suriname",z:"America/Paramaribo"},{c:"Sweden",z:"Europe/Stockholm"},{c:"Switzerland",z:"Europe/Zurich"},{c:"Syria",z:"Asia/Damascus"},{c:"Taiwan",z:"Asia/Taipei"},{c:"Tajikistan",z:"Asia/Dushanbe"},{c:"Tanzania",z:"Africa/Dar_es_Salaam"},{c:"Thailand",z:"Asia/Bangkok"},{c:"Timor-Leste",z:"Asia/Dili"},{c:"Togo",z:"Africa/Lome"},{c:"Tonga",z:"Pacific/Tongatapu"},{c:"Trinidad and Tobago",z:"America/Port_of_Spain"},{c:"Tunisia",z:"Africa/Tunis"},{c:"Turkey",z:"Europe/Istanbul"},{c:"Turkmenistan",z:"Asia/Ashgabat"},{c:"Tuvalu",z:"Pacific/Funafuti"},{c:"Uganda",z:"Africa/Kampala"},{c:"Ukraine",z:"Europe/Kiev"},{c:"United Arab Emirates",z:"Asia/Dubai"},{c:"United Kingdom",z:"Europe/London"},{c:"United States",z:"America/New_York"},{c:"Uruguay",z:"America/Montevideo"},{c:"Uzbekistan",z:"Asia/Tashkent"},{c:"Vanuatu",z:"Pacific/Efate"},{c:"Vatican City",z:"Europe/Vatican"},{c:"Venezuela",z:"America/Caracas"},{c:"Vietnam",z:"Asia/Ho_Chi_Minh"},{c:"Yemen",z:"Asia/Aden"},{c:"Zambia",z:"Africa/Lusaka"},{c:"Zimbabwe",z:"Africa/Harare"}
+];
+
+/* ================= TIMEZONE MANAGER ================= */
+const TZManager={
+  timers:{},
+  pins:{yt:[],ig:[],tw:[],fb:[],an:[]},
+  utcTimes:{yt:{},ig:{},tw:{},fb:{},an:{}},
+  load(){
+    try{const raw=localStorage.getItem('sm_tz_pins');if(raw)this.pins=JSON.parse(raw);}catch(e){}
+  },
+  save(){localStorage.setItem('sm_tz_pins',JSON.stringify(this.pins));},
+  onInput(val,page){
+    const box=$(page+'-tz-suggestions');
+    if(!val||val.length<1){box.classList.remove('show');return;}
+    clearTimeout(this.timers[page]);
+    this.timers[page]=setTimeout(()=>this.showSuggestions(val.toLowerCase(),page),40);
+  },
+  showSuggestions(query,page){
+    const box=$(page+'-tz-suggestions');
+    const matches=TZ_DATA.filter(x=>x.c.toLowerCase().includes(query)).slice(0,12);
+    if(!matches.length){box.innerHTML='<div class="tz-empty-sug">No country found</div>';box.classList.add('show');return;}
+    box.innerHTML=matches.map(m=>`<div class="tz-sug-item" onclick="TZManager.addPin('${page}','${m.c.replace(/'/g,"\'")}','${m.z}')">
+      <span class="tz-sug-name">${m.c}</span>
+      <span class="tz-sug-zone">${m.z}</span>
+    </div>`).join('');
+    box.classList.add('show');
+  },
+  addPin(page,country,zone){
+    if(this.pins[page].find(p=>p.z===zone))return;
+    this.pins[page].push({c:country,z:zone});
+    this.save();
+    this.renderPins(page);
+    $(page+'-tz-search').value='';
+    $(page+'-tz-suggestions').classList.remove('show');
+    this.renderConversions(page);
+  },
+  removePin(page,idx){
+    this.pins[page].splice(idx,1);
+    this.save();
+    this.renderPins(page);
+    this.renderConversions(page);
+  },
+  renderPins(page){
+    const wrap=$(page+'-tz-pins');
+    if(!this.pins[page].length){wrap.innerHTML='';return;}
+    wrap.innerHTML=this.pins[page].map((p,i)=>{
+      let tzName='';
+      try{
+        const fmt=new Intl.DateTimeFormat('en',{timeZone:p.z,timeZoneName:'short'});
+        const parts=fmt.formatToParts(new Date());
+        const tzPart=parts.find(x=>x.type==='timeZoneName');
+        if(tzPart)tzName=tzPart.value;
+      }catch(e){}
+      if(!tzName)tzName=p.z.split('/').pop().replace(/_/g,' ');
+      return `<span class="tz-pin">${p.c} · ${tzName}<span class="tz-pin-x" onclick="TZManager.removePin('${page}',${i})">&times;</span></span>`;
+    }).join('');
+  },
+  setUtc(page,label,iso){
+    if(!this.utcTimes[page])this.utcTimes[page]={};
+    this.utcTimes[page][label]=iso;
+  },
+  clearUtc(page){this.utcTimes[page]={};},
+  renderConversions(page){
+    const wrap=$(page+'-tz-conversions');
+    const pins=this.pins[page];
+    const times=this.utcTimes[page]||{};
+    const labels=Object.keys(times);
+    if(!pins.length){wrap.innerHTML='';return;}
+    if(!labels.length){wrap.innerHTML='<div style="color:var(--muted);font-size:.85rem;padding:10px 0">Analyze something first to see conversions</div>';return;}
+    let html='';
+    labels.forEach(label=>{
+      const iso=times[label];
+      if(!iso)return;
+      html+=`<div style="margin-bottom:14px"><div style="font-size:.78rem;color:var(--muted);margin-bottom:6px;font-weight:700;text-transform:uppercase;letter-spacing:.8px">${label}</div><div style="display:flex;gap:10px;flex-wrap:wrap">`;
+      pins.forEach(p=>{
+        try{
+          const d=new Date(iso);
+          // Method: Compare UTC timestamp with timezone-local timestamp
+          // to calculate the offset, then apply it.
+          const utcMs=d.getTime();
+          // Get the timezone's local time string
+          const tzLocalStr=d.toLocaleString('en-US',{timeZone:p.z,month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'numeric',second:'numeric',hour12:false});
+          // Parse it back to get the "naive" local time
+          const tzLocalDate=new Date(tzLocalStr+' UTC');
+          // The difference gives us the offset
+          const offsetMs=tzLocalDate.getTime()-utcMs;
+          // Apply offset to get actual local time
+          const localDate=new Date(utcMs+offsetMs);
+          // Format nicely
+          const pad=n=>String(n).padStart(2,'0');
+          const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+          const localStr=`${pad(localDate.getUTCDate())} ${months[localDate.getUTCMonth()]} ${localDate.getUTCFullYear()}, ${pad(localDate.getUTCHours())}:${pad(localDate.getUTCMinutes())}:${pad(localDate.getUTCSeconds())}`;
+          // Get timezone abbreviation
+          let tzName='';
+          try{
+            const fmt=new Intl.DateTimeFormat('en',{timeZone:p.z,timeZoneName:'short'});
+            const parts=fmt.formatToParts(d);
+            const tzPart=parts.find(x=>x.type==='timeZoneName');
+            if(tzPart)tzName=tzPart.value;
+          }catch(e2){}
+          if(!tzName)tzName=p.z.split('/').pop().replace(/_/g,' ');
+          html+=`<div class="tz-conv-item"><div class="tz-conv-country">${p.c} · ${tzName}</div><div class="tz-conv-time">${localStr}</div></div>`;
+        }catch(e){html+=`<div class="tz-conv-item"><div class="tz-conv-country">${p.c}</div><div class="tz-conv-time" style="color:var(--accent)">Error</div></div>`;}
+      });
+      html+='</div></div>';
+    });
+    wrap.innerHTML=html;
+  },
+  showWidget(page){const w=$(page+'-tz-widget');if(w)w.classList.add('show');this.renderPins(page);setTimeout(()=>this.renderConversions(page),50);},
+  hideWidget(page){const w=$(page+'-tz-widget');if(w)w.classList.remove('show');}
+};
+TZManager.load();
+
+
+/* ================= ROUTER ================= */
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function goHome(){showPage('landing');}
+function openSettings(){loadSettingsIntoUI();showPage('settings');}
+function openTool(name){showPage(name);}
+
+/* ================= SETTINGS UI ================= */
+function loadSettingsIntoUI(){
+  YTKeyManager.render();
+  $('set-yt-oauth').value=Storage.get('yt_oauth');
+  $('set-tw-bearer').value=Storage.get('tw_bearer');
+  $('set-fb-token').value=Storage.get('fb_token');
+  $('set-ig-token').value=Storage.get('ig_token');
+  $('set-ig-cookie').value=Storage.get('ig_cookie');
+}
+function saveSettings(){
+  YTKeyManager.save();
+  Storage.set('yt_oauth',$('set-yt-oauth').value.trim());
+  Storage.set('tw_bearer',$('set-tw-bearer').value.trim());
+  Storage.set('fb_token',$('set-fb-token').value.trim());
+  Storage.set('ig-token',$('set-ig-token').value.trim());
+  Storage.set('ig_cookie',$('set-ig-cookie').value.trim());
+  const b=$('saveBanner');b.classList.add('show');setTimeout(()=>b.classList.remove('show'),3000);
+}
+function clearAllSettings(){Storage.clear();loadSettingsIntoUI();}
+function setStatus(id,ok,msg){
+  const el=$(id);el.innerHTML=ok?`<span class="status-pill pill-ok">${msg}</span>`:`<span class="status-pill pill-err">${msg}</span>`;
+}
+
+/* ================= TEST CONNECTIONS ================= */
+async function testYouTubeKey(){
+  const rows=document.querySelectorAll('.key-row input');
+  const keys=Array.from(rows).map(i=>i.value.trim()).filter(Boolean);
+  if(!keys.length){setStatus('status-yt',false,'Add at least one key');return;}
+  let okCount=0,errMsgs=[];
+  for(const key of keys){
+    try{
+      const r=await fetch(`https://www.googleapis.com/youtube/v3/videos?part=id&id=dQw4w9WgXcQ&key=${key}`);
+      const d=await r.json();
+      if(d.error){YTKeyManager.mark(key,'error');errMsgs.push(d.error.message);}
+      else{YTKeyManager.mark(key,'ok');okCount++;}
+    }catch(e){YTKeyManager.mark(key,'error');errMsgs.push(e.message);}
+  }
+  if(okCount===keys.length)setStatus('status-yt',true,`${okCount}/${keys.length} keys OK`);
+  else if(okCount>0)setStatus('status-yt',false,`${okCount}/${keys.length} OK — ${errMsgs.slice(0,2).join('; ')}`);
+  else setStatus('status-yt',false,`All ${keys.length} failed: ${errMsgs[0]||'Unknown'}`);
+}
+async function testYouTubeOAuth(){
+  const token=$('set-yt-oauth').value.trim();if(!token){setStatus('status-yt-oauth',false,'Enter OAuth token');return;}
+  try{
+    const r=await fetch(`https://youtubeanalytics.googleapis.com/v2/reports?ids=channel==MINE&metrics=views&startDate=2024-01-01&endDate=2024-01-01`,{
+      headers:{Authorization:`Bearer ${token}`}
+    });
+    const d=await r.json();if(d.error)throw new Error(d.error.message);
+    setStatus('status-yt-oauth',true,'OAuth works!');
+  }catch(e){setStatus('status-yt-oauth',false,e.message);}
+}
+async function testTwitterKey(){
+  const token=$('set-tw-bearer').value.trim();if(!token){setStatus('status-tw',false,'Enter token');return;}
+  try{
+    const r=await fetch('https://api.twitter.com/2/users/by/username/elonmusk?user.fields=created_at',{headers:{Authorization:`Bearer ${token}`}});
+    const d=await r.json();if(d.errors)throw new Error(d.errors[0].detail||'Invalid');
+    setStatus('status-tw',true,'Token works!');
+  }catch(e){setStatus('status-tw',false,e.message);}
+}
+async function testFacebookKey(){
+  const token=$('set-fb-token').value.trim();if(!token){setStatus('status-fb',false,'Enter token');return;}
+  try{
+    const r=await fetch(`https://graph.facebook.com/v18.0/me?access_token=${token}`);
+    const d=await r.json();if(d.error)throw new Error(d.error.message);
+    setStatus('status-fb',true,'Token works!');
+  }catch(e){setStatus('status-fb',false,e.message);}
+}
+async function testInstagramKey(){
+  const token=$('set-ig-token').value.trim();if(!token){setStatus('status-ig',false,'Enter token');return;}
+  try{
+    const r=await fetch(`https://graph.instagram.com/me?fields=username&access_token=${token}`);
+    const d=await r.json();if(d.error)throw new Error(d.error.message);
+    setStatus('status-ig',true,'Token works!');
+  }catch(e){setStatus('status-ig',false,e.message);}
+}
+
+/* ================= HELPERS ================= */
+const $=id=>document.getElementById(id);
+const fmtDate=iso=>new Date(iso).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'});
+const fmtTime=iso=>new Date(iso).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false,timeZone:'UTC'})+' UTC';
+const fmtNum=n=>new Intl.NumberFormat('en-IN').format(n);
+const showErr=(id,msg)=>{const el=$(id);el.textContent=msg;el.classList.add('show');};
+const hideErr=id=>$(id).classList.remove('show');
+const setLoad=(btnId,loading)=>{const b=$(btnId);b.disabled=loading;b.innerHTML=loading?'<span class="spinner"></span>Working...':'Analyze';};
+const showRes=id=>{$(id).classList.add('show');const page=id.split('-')[0];if(page)TZManager.showWidget(page);};
+const hideRes=id=>{$(id).classList.remove('show');const page=id.split('-')[0];if(page){TZManager.hideWidget(page);TZManager.clearUtc(page);}};
+
+/* ================= YOUTUBE ================= */
+let ytSearchTimer=null;
+let ytSelectedChannelId=null;
+let ytSelectedChannelName=null;
+
+function looksLikeYTURL(str){return /youtube\.com|youtu\.be/.test(str);}
+function extractYTId(url){const m=url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/);return m?m[1]:null;}
+function extractChannelHandle(url){
+  const m1=url.match(/youtube\.com\/channel\/(UC[a-zA-Z0-9_-]{22})/);
+  if(m1)return {type:'id',val:m1[1]};
+  const m2=url.match(/youtube\.com\/c\/([^\/?]+)/);
+  if(m2)return {type:'handle',val:m2[1]};
+  const m3=url.match(/youtube\.com\/user\/([^\/?]+)/);
+  if(m3)return {type:'handle',val:m3[1]};
+  const m4=url.match(/youtube\.com\/([^\/?]+)/);
+  if(m4&&m4[1].startsWith('@'))return {type:'handle',val:m4[1]};
+  const m5=url.match(/@([^\/?]+)/);
+  if(m5)return {type:'handle',val:'@'+m5[1]};
+  return null;
+}
+
+function onYTInput(val){
+  const box=$('yt-suggestions');
+  const res=$('yt-search-results');
+  const grid=$('yt-search-grid');
+  const key=YTKeyManager.get();
+  if(!val||looksLikeYTURL(val)){box.classList.remove('show');res.classList.remove('show');return;}
+  if(!key){grid.innerHTML='<div class="ch-empty">Enter YouTube API Key in Settings first</div>';res.classList.add('show');box.classList.remove('show');return;}
+  grid.innerHTML='<div class="ch-loading"><span class="spinner"></span> Searching channels...</div>';
+  res.classList.add('show');
+  box.classList.remove('show');
+  clearTimeout(ytSearchTimer);
+  ytSearchTimer=setTimeout(()=>doYTSearch(val,key),350);
+}
+
+async function doYTSearch(query,key,attempt=0){
+  const grid=$('yt-search-grid');
+  const cacheKey='yt_search_'+query.toLowerCase().replace(/\s+/g,'_');
+  const cached=CacheManager.get(cacheKey);
+  if(cached){grid.innerHTML=cached.html;YTKeyManager.mark(key,'ok');return;}
+  try{
+    const r=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=channel&q=${encodeURIComponent(query)}&maxResults=12&key=${key}`);
+    const d=await r.json();
+    if(d.error){
+      if((d.error.code===403||d.error.code===429)&&attempt<3){
+        const next=await YTKeyManager.rotate();
+        if(next)return doYTSearch(query,next,attempt+1);
+      }
+      throw new Error(d.error.message);
+    }
+    YTKeyManager.mark(key,'ok');
+    if(!d.items||!d.items.length){grid.innerHTML='<div class="ch-empty">No channels found for "'+query+'"</div>';return;}
+    grid.innerHTML=d.items.map(it=>{
+      const ch=it.snippet;
+      const thumb=ch.thumbnails?.medium?.url||ch.thumbnails?.default?.url||ch.thumbnails?.high?.url||'';
+      return `<div class="ch-card" onclick="selectYTChannel('${it.id.channelId}','${ch.title.replace(/'/g,"\'")}')">
+        <img class="ch-card-dp" src="${thumb}" alt="" loading="lazy">
+        <div class="ch-card-info">
+          <div class="ch-card-name">${ch.title}</div>
+          <div class="ch-card-id">${it.id.channelId}</div>
+        </div>
+        <button class="ch-card-btn">Select & Analyze</button>
+      </div>`;
+    }).join('');
+    CacheManager.set(cacheKey,{html:grid.innerHTML});
+  }catch(e){grid.innerHTML=`<div class="ch-empty">Error: ${e.message}</div>`;}
+}
+
+function selectYTChannel(id,name){
+  ytSelectedChannelId=id;
+  ytSelectedChannelName=name;
+  $('yt-input').value=name;
+  $('yt-search-results').classList.remove('show');
+  analyzeYouTube();
+}
+
+async function analyzeYouTube(){
+  lastYTChannelData.country = "";
+  const raw=$('yt-input').value.trim();
+  const apiKey=YTKeyManager.get();
+  hideErr('yt-error');hideRes('yt-results');$('yt-progress').textContent='';
+  if(!raw){showErr('yt-error','Enter a video URL, channel URL, or channel name');return;}
+  setLoad('yt-btn',true);
+  try{
+    const vid=extractYTId(raw);
+    if(vid){await analyzeYTVideo(vid,apiKey);setLoad('yt-btn',false);$('yt-progress').textContent='';return;}
+    const chInfo=extractChannelHandle(raw);
+    if(chInfo){
+      if(!apiKey)throw new Error('Channel URL analysis requires YouTube API Key. Add it in Settings.');
+      let chId=chInfo.val;
+      if(chInfo.type==='handle'){
+        const sr=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=channel&q=${encodeURIComponent(chInfo.val)}&maxResults=5&key=${apiKey}`);
+        const sd=await sr.json();if(sd.error)throw new Error(sd.error.message);
+        if(!sd.items||!sd.items.length)throw new Error('Channel not found for this URL/handle');
+        const exact=sd.items.find(it=>it.snippet.channelTitle.toLowerCase()===chInfo.val.toLowerCase().replace('@',''));
+        chId=(exact||sd.items[0]).id.channelId;
+      }
+      await analyzeYTChannel(chId,apiKey);
+      setLoad('yt-btn',false);$('yt-progress').textContent='';
+      return;
+    }
+    if(ytSelectedChannelId){
+      if(!apiKey)throw new Error('Channel search requires YouTube API Key. Add it in Settings.');
+      await analyzeYTChannel(ytSelectedChannelId,apiKey);
+      setLoad('yt-btn',false);$('yt-progress').textContent='';
+      return;
+    }
+    showErr('yt-error','Could not detect a video URL, channel URL, or selected channel. Type a name and pick from suggestions, or paste a valid link.');
+  }catch(err){showErr('yt-error',err.message||'Failed');}
+  finally{setLoad('yt-btn',false);$('yt-progress').textContent='';}
+}
+
+async function analyzeYTVideo(vid,apiKey,attempt=0){
+  $('yt-card-video').style.display='block';
+  const cacheKey='yt_video_'+vid;
+  const cached=CacheManager.get(cacheKey);
+  if(cached&&apiKey){
+    $('yt-v-title').textContent=cached.title;
+    $('yt-v-date').textContent=cached.date;
+    $('yt-v-time').textContent=cached.time;
+    TZManager.setUtc('yt','Video Exact Time',cached.utc);
+    await fetchYTChannel(cached.chId,apiKey,true);
+    
+    return;
+  }
+  if(apiKey){
+    try{
+      const vRes=await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=${vid}&key=${apiKey}`);
+      const vData=await vRes.json();
+      if(vData.error){
+        if((vData.error.code===403||vData.error.code===429)&&attempt<3){
+          const next=await YTKeyManager.rotate();
+          if(next)return analyzeYTVideo(vid,next,attempt+1);
+        }
+        throw new Error(vData.error.message);
+      }
+      YTKeyManager.mark(apiKey,'ok');
+      if(!vData.items?.length)throw new Error('Video not found');
+      const v=vData.items[0].snippet;
+      const chId=v.channelId;
+      $('yt-v-title').textContent=v.title;
+      $('yt-v-date').textContent=fmtDate(v.publishedAt);
+      $('yt-v-time').textContent=fmtTime(v.publishedAt);
+      TZManager.setUtc('yt','Video Exact Time',v.publishedAt);
+      CacheManager.set(cacheKey,{title:v.title,date:fmtDate(v.publishedAt),time:fmtTime(v.publishedAt),utc:v.publishedAt,chId:chId});
+      await fetchYTChannel(chId,apiKey,true);
+      
+    }catch(e){throw e;}
+  }else{
+    const PROXIES=[u=>`https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,u=>`https://corsproxy.io/?url=${encodeURIComponent(u)}`];
+    let html='';
+    for(let fn of PROXIES){try{const r=await fetch(fn(`https://www.youtube.com/watch?v=${vid}`));if(r.ok){html=await r.text();break;}}catch(e){}}
+    if(!html)throw new Error('CORS proxy failed. Add API Key in Settings for best results.');
+    const title=(html.match(/<meta property="og:title" content="([^"]+)"/)||[])[1]||'N/A';
+    const chId=(html.match(/"channelId":"(UC[a-zA-Z0-9_-]{22})"/)||[])[1];
+    const chName=(html.match(/"author":"([^"]+)"/)||[])[1]||'N/A';
+    const pub=(html.match(/"publishedAt":"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z)"/)||[])[1];
+    $('yt-v-title').textContent=title;
+    if(pub){$('yt-v-date').textContent=fmtDate(pub);$('yt-v-time').textContent=fmtTime(pub);TZManager.setUtc('yt','Video Exact Time',pub);}
+    else{$('yt-v-date').textContent='Not found';$('yt-v-time').textContent='Not found';}
+    $('yt-c-name').textContent=chName;
+    if(chId){try{const chHtml=await (async()=>{for(let fn of PROXIES){try{const r=await fetch(fn(`https://www.youtube.com/channel/${chId}`));if(r.ok)return await r.text();}catch(e){}}return '';})();const chPub=(chHtml.match(/"publishedAt":"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z)"/)||[])[1];if(chPub){$('yt-c-date').textContent=fmtDate(chPub);$('yt-c-time').textContent=fmtTime(chPub);TZManager.setUtc('yt','Channel Creation Time',chPub);}else throw new Error();}catch(e){$('yt-c-date').textContent='Requires API Key';$('yt-c-time').textContent='Requires API Key';}}else{$('yt-c-date').textContent='Requires API Key';$('yt-c-time').textContent='Requires API Key';}
+    showRes('yt-results');
+    
+  }
+}
+
+async function fetchYTChannel(chId,apiKey,showResults=false,attempt=0){
+  const cacheKey='yt_channel_'+chId;
+  const cached=CacheManager.get(cacheKey);
+  if(cached){
+    $('yt-c-name').textContent=cached.name;
+    $('yt-c-date').textContent=cached.date;
+    $('yt-c-time').textContent=cached.time;
+    TZManager.setUtc('yt','Channel Creation Time',cached.utc);
+    if(showResults){showRes('yt-results');TZManager.renderConversions('yt');}
+    return;
+  }
+  try{
+    const cRes=await fetch(`https://www.googleapis.com/youtube/v3/channels?part=snippet,contentDetails,statistics&id=${chId}&key=${apiKey}`);
+    const cData=await cRes.json();
+    if(cData.error){
+      if((cData.error.code===403||cData.error.code===429)&&attempt<3){
+        const next=await YTKeyManager.rotate();
+        if(next)return fetchYTChannel(chId,next,showResults,attempt+1);
+      }
+      throw new Error(cData.error.message);
+    }
+    YTKeyManager.mark(apiKey,'ok');
+    if(!cData.items?.length)throw new Error('Channel not found');
+    const c=cData.items[0].snippet;
+    const stats=cData.items[0].statistics||{};
+    const uploadsId=cData.items[0].contentDetails.relatedPlaylists.uploads;
+    $('yt-c-name').textContent=c.title;
+    $('yt-c-date').textContent=fmtDate(c.publishedAt);
+    $('yt-c-time').textContent=fmtTime(c.publishedAt);
+    TZManager.setUtc('yt-c-time',c.publishedAt);
+    TZManager.setUtc('yt','Channel Creation Time',c.publishedAt);
+    if(showResults){showRes('yt-results');}
+  }catch(e){throw e;}
+}
+
+async function analyzeYTChannel(chId,apiKey){
+  $('yt-card-video').style.display='none';
+  $('yt-v-title').textContent='N/A';$('yt-v-date').textContent='-';$('yt-v-time').textContent='-';
+  await fetchYTChannel(chId,apiKey,true);
+}
+
+/* ================= INSTAGRAM ================= */
+function extractIGCode(url){const m=url.match(/instagram\.com\/(?:p|reel|tv|reels)\/([a-zA-Z0-9_-]+)/);return m?m[1]:null;}
+function igShortcodeToId(shortcode){
+  const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  let id=BigInt(0);
+  for(let ch of shortcode){id=id*BigInt(64)+BigInt(alphabet.indexOf(ch));}
+  return id.toString();
+}
+
+async function analyzeInstagram(){
+  const url=$('ig-url').value.trim();
+  const token=Storage.get('ig_token');
+  hideErr('ig-error');hideRes('ig-results');$('ig-progress').textContent='';
+  if(!url){showErr('ig-error','Enter URL');return;}
+  const code=extractIGCode(url);if(!code){showErr('ig-error','Invalid URL');return;}
+  setLoad('ig-btn',true);
+  try{
+    if(token){
+      const mediaId=igShortcodeToId(code);
+      const r=await fetch(`https://graph.instagram.com/${mediaId}?fields=caption,timestamp,permalink,media_type&access_token=${token}`);
+      const d=await r.json();
+      if(d.error)throw new Error(d.error.message);
+      $('ig-p-caption').textContent=(d.caption||'No caption').substring(0,120)+(d.caption?.length>120?'...':'');
+      $('ig-p-date').textContent=fmtDate(d.timestamp);
+      $('ig-p-time').textContent=fmtTime(d.timestamp);
+      TZManager.setUtc('ig','Post Exact Time',d.timestamp);
+      const me=await fetch(`https://graph.instagram.com/me?fields=username,account_type&access_token=${token}`);
+      const md=await me.json();
+      $('ig-a-user').textContent=md.username||'Unknown';
+      $('ig-a-date').textContent='Token owner only';
+      $('ig-f-note').textContent='Scanning all media...';
+      let url2=`https://graph.instagram.com/me/media?fields=id,timestamp,caption,permalink&limit=100&access_token=${token}`;
+      let oldest=null,pages=0;
+      while(url2&&pages<20){
+        const mr=await fetch(url2);const md2=await mr.json();
+        if(md2.data?.length){
+          const sorted=md2.data.sort((a,b)=>new Date(a.timestamp)-new Date(b.timestamp));
+          oldest=sorted[0];
+        }
+        url2=md2.paging?.next||null;pages++;
+        $('ig-progress').textContent=`Scanning page ${pages}...`;
+      }
+      if(oldest){
+        $('ig-f-status').textContent=(oldest.caption||'No caption').substring(0,80)+'...';
+        $('ig-f-note').textContent=`First post: ${fmtDate(oldest.timestamp)} at ${fmtTime(oldest.timestamp)}`;
+      }else{
+        $('ig-f-status').textContent='No media found or token has no access.';
+      }
+    }else{
+      const PROXIES=[u=>`https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,u=>`https://corsproxy.io/?url=${encodeURIComponent(u)}`];
+      let html='';
+      for(let fn of PROXIES){try{const r=await fetch(fn(`https://www.instagram.com/p/${code}/`));if(r.ok){html=await r.text();break;}}catch(e){}}
+      if(!html)throw new Error('Instagram blocked the proxy. Add Graph API Token in Settings.');
+      let iso=(html.match(/<time[^>]*datetime="(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z)"/)||[])[1];
+      if(!iso){const ld=html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);if(ld){try{const j=JSON.parse(ld[1]);if(j.dateCreated)iso=j.dateCreated;}catch(e){}}}
+      if(!iso){const um=html.match(/<meta property="og:updated_time" content="(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z)"/);if(um)iso=um[1];}
+      const title=(html.match(/<meta property="og:title" content="([^"]+)"/)||[])[1]||'Instagram Post';
+      const user=(html.match(/"username":"([^"]+)"/)||[])[1]||'Unknown';
+      $('ig-p-caption').textContent=title;
+      if(iso){$('ig-p-date').textContent=fmtDate(iso);$('ig-p-time').textContent=fmtTime(iso);}
+      else{$('ig-p-date').textContent='Found in page';$('ig-p-time').textContent='Exact time hidden by Instagram';}
+      $('ig-a-user').textContent=user;
+      $('ig-a-date').textContent='Not publicly exposed';
+      $('ig-f-status').textContent='Requires Instagram Graph API Token';
+      $('ig-f-note').textContent='Add token in Settings to find the first post.';
+    }
+    showRes('ig-results');
+    
+  }catch(err){showErr('ig-error',err.message||'Failed');}
+  finally{setLoad('ig-btn',false);$('ig-progress').textContent='';}
+}
+
+/* ================= TWITTER / X ================= */
+function extractTweetId(url){const m=url.match(/(?:twitter\.com|x\.com)\/[^/]+\/status\/(\d+)/);return m?m[1]:null;}
+function snowflakeToDate(idStr){
+  const EPOCH=1288834974657n;
+  try{const id=BigInt(idStr);return new Date(Number(id>>22n)+Number(EPOCH));}
+  catch(e){return null;}
+}
+
+async function analyzeTwitter(){
+  const url=$('tw-url').value.trim();
+  const bearer=Storage.get('tw_bearer');
+  hideErr('tw-error');hideRes('tw-results');$('tw-progress').textContent='';
+  if(!url){showErr('tw-error','Enter URL');return;}
+  const tid=extractTweetId(url);if(!tid){showErr('tw-error','Invalid URL');return;}
+  setLoad('tw-btn',true);
+  try{
+    const exact=snowflakeToDate(tid);
+    if(!exact)throw new Error('Invalid Tweet ID');
+    $('tw-t-date').textContent=fmtDate(exact.toISOString());
+    $('tw-t-time').textContent=fmtTime(exact.toISOString());
+    TZManager.setUtc('tw-t-time',exact.toISOString());
+
+    if(bearer){
+      const tr=await fetch(`https://api.twitter.com/2/tweets/${tid}?tweet.fields=created_at,author_id,text`,{headers:{Authorization:`Bearer ${bearer}`}});
+      const td=await tr.json();if(td.errors)throw new Error(td.errors[0].detail);
+      const t=td.data;
+      $('tw-t-author').textContent=t.author_id||'Unknown';
+      $('tw-t-text').textContent=t.text||'No text';
+      const handle=(url.match(/(?:twitter\.com|x\.com)\/([^/]+)\/status/)||[])[1];
+      $('tw-p-handle').textContent='@'+handle;
+      if(handle){
+        const ur=await fetch(`https://api.twitter.com/2/users/by/username/${handle}?user.fields=created_at,public_metrics`,{headers:{Authorization:`Bearer ${bearer}`}});
+        const ud=await ur.json();if(ud.data){$('tw-p-date').textContent=fmtDate(ud.data.created_at)+' '+fmtTime(ud.data.created_at);}
+        else{$('tw-p-date').textContent='Not found';}
+      }
+      if(td.data?.author_id){
+        $('tw-f-note').textContent='Scanning timeline...';
+        let pt='',lastTweet=null,pages=0,uid=td.data.author_id;
+        do{
+          const qr=await fetch(`https://api.twitter.com/2/users/${uid}/tweets?max_results=100&tweet.fields=created_at,text&pagination_token=${pt}`,{headers:{Authorization:`Bearer ${bearer}`}});
+          const qd=await qr.json();
+          if(qd.data?.length)lastTweet=qd.data[qd.data.length-1];
+          pt=qd.meta?.next_token||'';pages++;
+          $('tw-progress').textContent=`Scanning tweets... page ${pages}`;
+          if(pages>50){$('tw-f-note').textContent='Stopped after 5,000 tweets (safety limit).';break;}
+        }while(pt);
+        if(lastTweet){
+          $('tw-f-text').textContent=lastTweet.text;
+          $('tw-f-date').textContent=fmtDate(lastTweet.created_at);
+          $('tw-f-time').textContent=fmtTime(lastTweet.created_at);
+          TZManager.setUtc('tw-f-time',lastTweet.created_at);
+          TZManager.setUtc('tw','First Tweet Time',lastTweet.created_at);
+          $('tw-f-note').textContent=`Found after scanning ${pages} page(s). This is the oldest tweet we could reach.`;
+        }else{
+          $('tw-f-text').textContent='Not found';$('tw-f-date').textContent='-';$('tw-f-time').textContent='-';
+        }
+      }
+    }else{
+      const handle=(url.match(/(?:twitter\.com|x\.com)\/([^/]+)\/status/)||[])[1]||'Unknown';
+      $('tw-t-author').textContent='@'+handle;
+      $('tw-t-text').textContent='Text requires API or oEmbed (often blocked)';
+      $('tw-p-handle').textContent='@'+handle;
+      $('tw-p-date').textContent='Requires Twitter Bearer Token for exact creation time';
+      $('tw-f-text').textContent='Requires Bearer Token';$('tw-f-date').textContent='-';$('tw-f-time').textContent='-';
+      $('tw-f-note').textContent='Add Twitter Bearer Token in Settings to find the first tweet.';
+    }
+    showRes('tw-results');
+    
+  }catch(err){showErr('tw-error',err.message||'Failed');}
+  finally{setLoad('tw-btn',false);$('tw-progress').textContent='';}
+}
+
+/* ================= FACEBOOK ================= */
+async function analyzeFacebook(){
+  const url=$('fb-url').value.trim();
+  const token=Storage.get('fb_token');
+  hideErr('fb-error');hideRes('fb-results');$('fb-progress').textContent='';
+  if(!url){showErr('fb-error','Enter URL');return;}
+  setLoad('fb-btn',true);
+  try{
+    if(token){
+      const postMatch=url.match(/(?:posts|videos|photos)\/(\d+)/);
+      const storyMatch=url.match(/fbid=(\d+)/);
+      const postId=postMatch?postMatch[1]:(storyMatch?storyMatch[1]:null);
+      if(!postId)throw new Error('Could not extract Post ID from URL. Use a direct post URL.');
+      const pr=await fetch(`https://graph.facebook.com/v18.0/${postId}?fields=created_time,from,message&access_token=${token}`);
+      const pd=await pr.json();if(pd.error)throw new Error(pd.error.message);
+      $('fb-p-title').textContent=(pd.message||'Facebook Post').substring(0,100)+(pd.message?.length>100?'...':'');
+      $('fb-p-date').textContent=fmtDate(pd.created_time);
+      $('fb-p-time').textContent=fmtTime(pd.created_time);
+      TZManager.setUtc('fb','Post Exact Time',pd.created_time);
+      const fromId=pd.from?.id;
+      if(fromId){
+        const gr=await fetch(`https://graph.facebook.com/v18.0/${fromId}?fields=name,created_time&access_token=${token}`);
+        const gd=await gr.json();
+        $('fb-a-name').textContent=gd.name||'Unknown';
+        $('fb-a-date').textContent=gd.created_time?fmtDate(gd.created_time)+' '+fmtTime(gd.created_time):'Not available';
+        if(gd.created_time)TZManager.setUtc('fb','Page Created',gd.created_time);
+      }else{
+        $('fb-a-name').textContent=pd.from?.name||'Unknown';
+        $('fb-a-date').textContent='Not available';
+      }
+      if(fromId){
+        $('fb-f-note').textContent='Scanning posts...';
+        let furl=`https://graph.facebook.com/v18.0/${fromId}/posts?limit=100&fields=created_time,message&access_token=${token}`;
+        let oldest=null,pages=0;
+        while(furl&&pages<50){
+          const fr=await fetch(furl);const fd=await fr.json();
+          if(fd.data?.length){const s=fd.data.sort((a,b)=>new Date(a.created_time)-new Date(b.created_time));oldest=s[0];}
+          furl=fd.paging?.next||null;pages++;
+          $('fb-progress').textContent=`Scanning page ${pages}...`;
+        }
+        if(oldest){
+          $('fb-f-text').textContent=(oldest.message||'No text').substring(0,100);
+          $('fb-f-date').textContent=fmtDate(oldest.created_time);
+          $('fb-f-time').textContent=fmtTime(oldest.created_time);
+          TZManager.setUtc('fb','First Post Time',oldest.created_time);
+          $('fb-f-note').textContent=`Found after scanning ${pages} page(s).`;
+        }else{
+          $('fb-f-text').textContent='Not found';$('fb-f-date').textContent='-';$('fb-f-time').textContent='-';
+        }
+      }
+    }else{
+      const PROXIES=[u=>`https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,u=>`https://corsproxy.io/?url=${encodeURIComponent(u)}`];
+      let html='';
+      for(let fn of PROXIES){try{const r=await fetch(fn(url));if(r.ok){html=await r.text();break;}}catch(e){}}
+      if(!html)throw new Error('Facebook blocked the proxy. Add Access Token in Settings.');
+      const title=(html.match(/<meta property="og:title" content="([^"]+)"/)||[])[1]||'Facebook Post';
+      const ut=(html.match(/data-utime="(\d+)"/)||[])[1];
+      $('fb-p-title').textContent=title;
+      if(ut){const d=new Date(parseInt(ut)*1000);$('fb-p-date').textContent=fmtDate(d.toISOString());$('fb-p-time').textContent=fmtTime(d.toISOString());}
+      else{$('fb-p-date').textContent='Found in page';$('fb-p-time').textContent='Exact time extraction blocked';}
+      const page=(html.match(/<meta property="og:site_name" content="([^"]+)"/)||[])[1]||'Unknown';
+      $('fb-a-name').textContent=page;
+      $('fb-a-date').textContent='Requires Access Token';
+      $('fb-f-text').textContent='Requires Access Token';$('fb-f-date').textContent='-';$('fb-f-time').textContent='-';
+      $('fb-f-note').textContent='Add Facebook Access Token in Settings to find the first post.';
+    }
+    showRes('fb-results');
+    
+  }catch(err){showErr('fb-error',err.message||'Failed');}
+  finally{setLoad('fb-btn',false);$('fb-progress').textContent='';}
+}
+
+/* ===================== YOUTUBE ANALYTICS DASHBOARD ===================== */
+let anSearchTimer=null;
+let anSelectedChannelId=null;
+let anSelectedChannelName=null;
+let anCharts={};
+let anData={subs:[],views:[],drops:[],weekly:[],mvp:null,channel:null};
+
+function onAnalyticsInput(val){
+  const box=$('an-suggestions');
+  const res=$('an-search-results');
+  const grid=$('an-search-grid');
+  const key=YTKeyManager.get();
+  if(!val||looksLikeYTURL(val)){box.classList.remove('show');res.classList.remove('show');return;}
+  if(!key){grid.innerHTML='<div class="ch-empty">Enter YouTube API Key in Settings first</div>';res.classList.add('show');box.classList.remove('show');return;}
+  grid.innerHTML='<div class="ch-loading"><span class="spinner"></span> Searching channels...</div>';
+  res.classList.add('show');
+  box.classList.remove('show');
+  clearTimeout(anSearchTimer);
+  anSearchTimer=setTimeout(()=>doAnalyticsSearch(val,key),350);
+}
+
+async function doAnalyticsSearch(query,key,attempt=0){
+  const grid=$('an-search-grid');
+  const cacheKey='an_search_'+query.toLowerCase().replace(/\s+/g,'_');
+  const cached=CacheManager.get(cacheKey);
+  if(cached){grid.innerHTML=cached.html;YTKeyManager.mark(key,'ok');return;}
+  try{
+    const r=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=channel&q=${encodeURIComponent(query)}&maxResults=12&key=${key}`);
+    const d=await r.json();
+    if(d.error){
+      if((d.error.code===403||d.error.code===429)&&attempt<3){
+        const next=await YTKeyManager.rotate();
+        if(next)return doAnalyticsSearch(query,next,attempt+1);
+      }
+      throw new Error(d.error.message);
+    }
+    YTKeyManager.mark(key,'ok');
+    if(!d.items||!d.items.length){grid.innerHTML='<div class="ch-empty">No channels found for "'+query+'"</div>';return;}
+    grid.innerHTML=d.items.map(it=>{
+      const ch=it.snippet;
+      const thumb=ch.thumbnails?.medium?.url||ch.thumbnails?.default?.url||ch.thumbnails?.high?.url||'';
+      return `<div class="ch-card" onclick="selectAnalyticsChannel('${it.id.channelId}','${ch.title.replace(/'/g,"\'")}')">
+        <img class="ch-card-dp" src="${thumb}" alt="" loading="lazy">
+        <div class="ch-card-info">
+          <div class="ch-card-name">${ch.title}</div>
+          <div class="ch-card-id">${it.id.channelId}</div>
+        </div>
+        <button class="ch-card-btn">Select & Analyze</button>
+      </div>`;
+    }).join('');
+    CacheManager.set(cacheKey,{html:grid.innerHTML});
+  }catch(e){grid.innerHTML=`<div class="ch-empty">Error: ${e.message}</div>`;}
+}
+
+function selectAnalyticsChannel(id,name){
+  anSelectedChannelId=id;
+  anSelectedChannelName=name;
+  $('an-input').value=name;
+  $('an-search-results').classList.remove('show');
+  analyzeAnalytics();
+}
+
+function extractAnalyticsHandle(url){
+  const m1=url.match(/youtube\.com\/channel\/(UC[a-zA-Z0-9_-]{22})/);
+  if(m1)return {type:'id',val:m1[1]};
+  const m2=url.match(/youtube\.com\/c\/([^\/?]+)/);
+  if(m2)return {type:'handle',val:m2[1]};
+  const m3=url.match(/youtube\.com\/user\/([^\/?]+)/);
+  if(m3)return {type:'handle',val:m3[1]};
+  const m4=url.match(/youtube\.com\/([^\/?]+)/);
+  if(m4&&m4[1].startsWith('@'))return {type:'handle',val:m4[1]};
+  const m5=url.match(/@([^\/?]+)/);
+  if(m5)return {type:'handle',val:'@'+m5[1]};
+  return null;
+}
+
+async function analyzeAnalytics(){
+  const raw=$('an-input').value.trim();
+  const apiKey=YTKeyManager.get();
+  hideErr('an-error');hideRes('an-results');$('an-progress').textContent='';
+  $('drop-alert').classList.remove('show');
+  if(!raw){showErr('an-error','Enter a channel URL, handle, or name');return;}
+  setLoad('an-btn',true);
+  try{
+    let chId=null;
+    const chInfo=extractAnalyticsHandle(raw);
+    if(chInfo){
+      if(!apiKey)throw new Error('Channel analysis requires YouTube API Key. Add it in Settings.');
+      chId=chInfo.val;
+      if(chInfo.type==='handle'){
+        const sr=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=channel&q=${encodeURIComponent(chInfo.val)}&maxResults=5&key=${apiKey}`);
+        const sd=await sr.json();if(sd.error)throw new Error(sd.error.message);
+        if(!sd.items||!sd.items.length)throw new Error('Channel not found for this URL/handle');
+        const exact=sd.items.find(it=>it.snippet.channelTitle.toLowerCase()===chInfo.val.toLowerCase().replace('@',''));
+        chId=(exact||sd.items[0]).id.channelId;
+      }
+    }else if(anSelectedChannelId){
+      if(!apiKey)throw new Error('Channel search requires YouTube API Key. Add it in Settings.');
+      chId=anSelectedChannelId;
+    }else{
+      showErr('an-error','Could not detect a channel URL or selected channel. Type a name and pick from suggestions, or paste a valid link.');
+      setLoad('an-btn',false);return;
+    }
+    await runAnalyticsPipeline(chId,apiKey);
+  }catch(err){showErr('an-error',err.message||'Failed');}
+  finally{setLoad('an-btn',false);$('an-progress').textContent='';}
+}
+
+async function runAnalyticsPipeline(chId,apiKey,attempt=0){
+  $('an-progress').textContent='Fetching channel info...';
+  const cacheKey='an_channel_'+chId;
+  const cached=CacheManager.get(cacheKey);
+  if(cached){
+    anData.channel=cached.channel;
+    $('kpi-subs').textContent=fmtNum(anData.channel.subs);
+    $('kpi-views').textContent=fmtNum(anData.channel.views);
+    $('kpi-videos').textContent=fmtNum(anData.channel.videos);
+    const created=new Date(anData.channel.created);
+    const now=new Date();
+    $('kpi-age').textContent=Math.floor((now-created)/(1000*60*60*24))+'d';
+    $('kpi-age-since').textContent='Since '+fmtDate(anData.channel.created);
+    if(cached.mvp){
+      const mvp=cached.mvp;
+      $('mvp-thumb').src=mvp.thumb;$('mvp-thumb').style.display='block';
+      $('mvp-title').textContent=mvp.title;
+      $('mvp-date').textContent=fmtDate(mvp.publishedAt);
+      $('mvp-time').textContent=fmtTime(mvp.publishedAt);
+      TZManager.setUtc('mvp-time',mvp.publishedAt);
+      $('mvp-channel').textContent=anData.channel.title;
+      $('mvp-views').textContent=fmtNum(parseInt(mvp.viewCount||0));
+      $('mvp-likes').textContent=fmtNum(parseInt(mvp.likeCount||0));
+      $('mvp-comments').textContent=fmtNum(parseInt(mvp.commentCount||0));
+      $('mvp-duration').textContent=parseDuration(mvp.duration);
+      $('mvp-t-views').textContent=fmtNum(parseInt(mvp.viewCount||0));
+      $('mvp-t-likes').textContent=fmtNum(parseInt(mvp.likeCount||0));
+      $('mvp-t-comments').textContent=fmtNum(parseInt(mvp.commentCount||0));
+      $('mvp-t-date').textContent=fmtDate(mvp.publishedAt);
+      $('mvp-t-time').textContent=fmtTime(mvp.publishedAt);
+      TZManager.setUtc('mvp-t-time',mvp.publishedAt);
+      TZManager.setUtc('an','MVP Table Time',mvp.publishedAt);
+      $('mvp-t-id').textContent=mvp.id;
+      $('mvp-t-duration').textContent=parseDuration(mvp.duration);
+      const views=parseInt(mvp.viewCount||1);
+      const likes=parseInt(mvp.likeCount||0);
+      const comments=parseInt(mvp.commentCount||0);
+      const eng=((likes+comments)/views*100).toFixed(2);
+      $('mvp-t-eng').textContent=eng+'%';
+      let engBadge='';if(eng>5)engBadge='<span class="badge-td" style="background:rgba(46,213,115,.1);color:var(--ok)">Excellent</span>';else if(eng>2)engBadge='<span class="badge-td" style="background:rgba(116,185,255,.1);color:var(--info)">Good</span>';else engBadge='<span class="badge-td" style="background:rgba(253,203,110,.1);color:var(--warn)">Average</span>';
+      $('mvp-t-eng-badge').innerHTML=engBadge;
+    }
+    anData.subs=cached.subs||[];
+    anData.views=cached.views||[];
+    anData.drops=cached.drops||[];
+    anData.weekly=cached.weekly||[];
+    anData.mvp=cached.mvp||null;
+    renderAnalytics();
+    showRes('an-results');
+    
+    return;
+  }
+  try{
+    const cRes=await fetch(`https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics,contentDetails&id=${chId}&key=${apiKey}`);
+    const cData=await cRes.json();
+    if(cData.error){
+      if((cData.error.code===403||cData.error.code===429)&&attempt<3){
+        const next=await YTKeyManager.rotate();
+        if(next)return runAnalyticsPipeline(chId,next,attempt+1);
+      }
+      throw new Error(cData.error.message);
+    }
+    YTKeyManager.mark(apiKey,'ok');
+    if(!cData.items?.length)throw new Error('Channel not found');
+    const channel=cData.items[0];
+    const stats=channel.statistics||{};
+    const snippet=channel.snippet;
+    const created=new Date(snippet.publishedAt);
+    const now=new Date();
+    const daysAlive=Math.floor((now-created)/(1000*60*60*24));
+
+    anData.channel={id:chId,title:snippet.title,created:snippet.publishedAt,subs:parseInt(stats.subscriberCount||0),views:parseInt(stats.viewCount||0),videos:parseInt(stats.videoCount||0)};
+
+    $('kpi-subs').textContent=fmtNum(anData.channel.subs);
+    $('kpi-views').textContent=fmtNum(anData.channel.views);
+    $('kpi-videos').textContent=fmtNum(anData.channel.videos);
+    $('kpi-age').textContent=daysAlive+'d';
+    $('kpi-age-since').textContent='Since '+fmtDate(snippet.publishedAt);
+
+    $('an-progress').textContent='Finding most viewed video...';
+    const uploadsId=channel.contentDetails.relatedPlaylists.uploads;
+    let allVideos=[];
+    let pageToken='';
+    do{
+      const pRes=await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${uploadsId}&maxResults=50&pageToken=${pageToken}&key=${apiKey}`);
+      const pData=await pRes.json();
+      if(pData.items)allVideos.push(...pData.items);
+      pageToken=pData.nextPageToken||'';
+      if(allVideos.length>500)break;
+    }while(pageToken);
+
+    if(!allVideos.length)throw new Error('No videos found on this channel');
+
+    const videoIds=allVideos.map(v=>v.snippet.resourceId.videoId).filter(Boolean);
+    let videoStatsMap={};
+    for(let i=0;i<videoIds.length;i+=50){
+      const batch=videoIds.slice(i,i+50).join(',');
+      const vRes=await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=${batch}&key=${apiKey}`);
+      const vData=await vRes.json();
+      if(vData.items){
+        for(const v of vData.items){
+          videoStatsMap[v.id]={...v.snippet,...v.statistics,duration:v.contentDetails?.duration||'PT0S'};
+        }
+      }
+    }
+
+    let mvp=null,mvpViews=0;
+    for(const vid of allVideos){
+      const id=vid.snippet.resourceId.videoId;
+      const info=videoStatsMap[id];
+      if(info){
+        const views=parseInt(info.viewCount||0);
+        if(views>mvpViews){mvpViews=views;mvp={id:id,...info,thumb:vid.snippet.thumbnails?.medium?.url||vid.snippet.thumbnails?.default?.url||''};}
+      }
+    }
+    anData.mvp=mvp;
+
+    if(mvp){
+      $('mvp-thumb').src=mvp.thumb;$('mvp-thumb').style.display='block';
+      $('mvp-title').textContent=mvp.title;
+      $('mvp-date').textContent=fmtDate(mvp.publishedAt);
+      $('mvp-time').textContent=fmtTime(mvp.publishedAt);
+      TZManager.setUtc('mvp-time',mvp.publishedAt);
+      TZManager.setUtc('an','MVP Upload Time',mvp.publishedAt);
+      $('mvp-channel').textContent=snippet.title;
+      $('mvp-views').textContent=fmtNum(parseInt(mvp.viewCount||0));
+      $('mvp-likes').textContent=fmtNum(parseInt(mvp.likeCount||0));
+      $('mvp-comments').textContent=fmtNum(parseInt(mvp.commentCount||0));
+      $('mvp-duration').textContent=parseDuration(mvp.duration);
+
+      $('mvp-t-views').textContent=fmtNum(parseInt(mvp.viewCount||0));
+      $('mvp-t-likes').textContent=fmtNum(parseInt(mvp.likeCount||0));
+      $('mvp-t-comments').textContent=fmtNum(parseInt(mvp.commentCount||0));
+      $('mvp-t-date').textContent=fmtDate(mvp.publishedAt);
+      $('mvp-t-time').textContent=fmtTime(mvp.publishedAt);
+      TZManager.setUtc('mvp-t-time',mvp.publishedAt);
+      TZManager.setUtc('an','MVP Table Time',mvp.publishedAt);
+      $('mvp-t-id').textContent=mvp.id;
+      $('mvp-t-duration').textContent=parseDuration(mvp.duration);
+      const views=parseInt(mvp.viewCount||1);
+      const likes=parseInt(mvp.likeCount||0);
+      const comments=parseInt(mvp.commentCount||0);
+      const eng=((likes+comments)/views*100).toFixed(2);
+      $('mvp-t-eng').textContent=eng+'%';
+      let engBadge='';if(eng>5)engBadge='<span class="badge-td" style="background:rgba(46,213,115,.1);color:var(--ok)">Excellent</span>';else if(eng>2)engBadge='<span class="badge-td" style="background:rgba(116,185,255,.1);color:var(--info)">Good</span>';else engBadge='<span class="badge-td" style="background:rgba(253,203,110,.1);color:var(--warn)">Average</span>';
+      $('mvp-t-eng-badge').innerHTML=engBadge;
+    }
+
+    $('an-progress').textContent='Building daily timeline...';
+    const oauthToken=Storage.get('yt_oauth');
+    let dailyData=[];
+    if(oauthToken){
+      try{
+        dailyData=await fetchYouTubeAnalytics(chId,oauthToken,created,now);
+      }catch(e){
+        console.warn('Analytics API failed, using demo data',e);
+        dailyData=generateDemoTimeline(created,now,anData.channel.subs,anData.channel.views);
+      }
+    }else{
+      dailyData=generateDemoTimeline(created,now,anData.channel.subs,anData.channel.views);
+    }
+    anData.subs=dailyData.subs;
+    anData.views=dailyData.views;
+
+    const drops=[];
+    for(let i=1;i<anData.subs.length;i++){
+      const change=anData.subs[i].value-anData.subs[i-1].value;
+      if(change<0){
+        const pct=(change/anData.subs[i-1].value*100).toFixed(2);
+        drops.push({date:anData.subs[i].date,loss:Math.abs(change),pct:pct,prev:anData.subs[i-1].value});
+      }
+    }
+    drops.sort((a,b)=>b.loss-a.loss);
+    anData.drops=drops;
+
+    if(drops.length){
+      const worst=drops[0];
+      $('drop-alert-msg').textContent=`On ${worst.date}, channel lost ${fmtNum(worst.loss)} subscribers (${worst.pct}%) — biggest single-day drop since creation.`;
+      $('drop-alert').classList.add('show');
+    }
+
+    const weekly=computeWeekly(anData.subs,anData.views);
+    anData.weekly=weekly;
+
+    renderAnalytics();
+    CacheManager.set(cacheKey,{channel:anData.channel,mvp:anData.mvp,subs:anData.subs,views:anData.views,drops:anData.drops,weekly:anData.weekly});
+    showRes('an-results');
+    
+  }catch(err){throw err;}
+}
+
+function parseDuration(iso){
+  const m=iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if(!m)return'0:00';
+  const h=parseInt(m[1]||0),min=parseInt(m[2]||0),s=parseInt(m[3]||0);
+  if(h)return `${h}:${String(min).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  return `${min}:${String(s).padStart(2,'0')}`;
+}
+
+function generateDemoTimeline(startDate,now,currentSubs,currentViews){
+  const subs=[];const views=[];
+  const days=Math.floor((now-new Date(startDate))/(1000*60*60*24));
+  let subsVal=Math.max(0,currentSubs-Math.floor(days*50+Math.random()*100));
+  let viewsVal=Math.max(0,currentViews-Math.floor(days*500+Math.random()*1000));
+  for(let i=0;i<=days;i++){
+    const d=new Date(startDate);d.setDate(d.getDate()+i);
+    const dateStr=d.toISOString().split('T')[0];
+    const subChange=Math.floor(Math.random()*200-30+(i/days)*100);
+    const viewChange=Math.floor(Math.random()*2000+500+(i/days)*500);
+    subsVal=Math.max(0,subsVal+subChange);
+    viewsVal=Math.max(0,viewsVal+viewChange);
+    if(i===days){subsVal=currentSubs;viewsVal=currentViews;}
+    subs.push({date:dateStr,value:subsVal});
+    views.push({date:dateStr,value:viewsVal});
+  }
+  if(subs.length>30){
+    const dropIdx=subs.length-15;
+    subs[dropIdx].value=Math.max(0,subs[dropIdx].value-Math.floor(currentSubs*0.05));
+  }
+  return {subs,views};
+}
+
+async function fetchYouTubeAnalytics(chId,token,start,end){
+  const startStr=start.toISOString().split('T')[0];
+  const endStr=end.toISOString().split('T')[0];
+  const url=`https://youtubeanalytics.googleapis.com/v2/reports?ids=channel==${chId}&startDate=${startStr}&endDate=${endStr}&metrics=views,subscribersGained,subscribersLost&dimensions=day&sort=day`;
+  const r=await fetch(url,{headers:{Authorization:`Bearer ${token}`}});
+  const d=await r.json();
+  if(d.error)throw new Error(d.error.message);
+  const subs=[];const views=[];
+  if(d.rows){
+    for(const row of d.rows){
+      const date=row[0];
+      const viewsVal=parseInt(row[1]||0);
+      const gained=parseInt(row[2]||0);
+      const lost=parseInt(row[3]||0);
+      const net=gained-lost;
+      subs.push({date,value:net});
+      views.push({date,value:viewsVal});
+    }
+  }
+  let cum=0;
+  for(let i=0;i<subs.length;i++){cum+=subs[i].value;subs[i].value=Math.max(0,cum);}
+  return {subs,views};
+}
+
+function computeWeekly(subsArr,viewsArr){
+  const weeks=[];
+  let currentWeek=null;
+  for(let i=0;i<subsArr.length;i++){
+    const d=new Date(subsArr[i].date);
+    const weekStart=new Date(d);weekStart.setDate(d.getDate()-d.getDay());
+    const ws=weekStart.toISOString().split('T')[0];
+    if(!currentWeek||currentWeek.start!==ws){
+      if(currentWeek)weeks.push(currentWeek);
+      currentWeek={start:ws,end:'',subs:[],views:[],changes:[],bestDay:'',worstDay:'',bestVal:0,worstVal:Infinity};
+    }
+    currentWeek.subs.push(subsArr[i]);
+    currentWeek.views.push(viewsArr[i]);
+    if(i>0)currentWeek.changes.push(subsArr[i].value-subsArr[i-1].value);
+    currentWeek.end=subsArr[i].date;
+  }
+  if(currentWeek)weeks.push(currentWeek);
+  return weeks.map(w=>{
+    const avg=w.subs.length?w.subs[w.subs.length-1].value:0;
+    const gains=w.changes.filter(c=>c>0).reduce((a,b)=>a+b,0);
+    const losses=Math.abs(w.changes.filter(c=>c<0).reduce((a,b)=>a+b,0));
+    const net=gains-losses;
+    let bestDay='',worstDay='',bestVal=-Infinity,worstVal=Infinity;
+    for(let i=0;i<w.subs.length;i++){
+      if(i===0)continue;
+      const ch=w.subs[i].value-w.subs[i-1].value;
+      if(ch>bestVal){bestVal=ch;bestDay=w.subs[i].date;}
+      if(ch<worstVal){worstVal=ch;worstDay=w.subs[i].date;}
+    }
+    return{start:w.start,end:w.end,avg:Math.round(avg),gains,losses,net,bestDay,worstDay};
+  });
+}
+
+function renderAnalytics(){
+  renderChart('chart-subs',anData.subs,'Subscribers','#2ed573','rgba(46,213,115,0.1)');
+  renderChart('chart-views',anData.views,'Views','#74b9ff','rgba(116,185,255,0.1)');
+  renderDeltaChart('chart-subs-delta',anData.subs,'Daily Change','#ff4757','#2ed573');
+  renderCumulativeChart('chart-cumulative',anData.subs,anData.views);
+  renderDropTable();
+  renderSubsTable();
+  renderViewsTable();
+  renderWeekTable();
+}
+
+function renderChart(canvasId,data,label,color,bg){
+  const ctx=$(canvasId).getContext('2d');
+  if(anCharts[canvasId])anCharts[canvasId].destroy();
+  anCharts[canvasId]=new Chart(ctx,{
+    type:'line',
+    data:{
+      labels:data.map(d=>d.date),
+      datasets:[{
+        label:label,
+        data:data.map(d=>d.value),
+        borderColor:color,
+        backgroundColor:bg,
+        borderWidth:2,
+        fill:true,
+        tension:0.4,
+        pointRadius:0,
+        pointHoverRadius:6
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'rgba(0,0,0,0.8)',
+          titleColor:'#fff',bodyColor:'#fff',
+          borderColor:'rgba(255,255,255,0.1)',borderWidth:1,
+          callbacks:{label:(ctx)=>`${label}: ${fmtNum(ctx.parsed.y)}`}
+        }
+      },
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,0.03)'},ticks:{color:'var(--muted)',maxTicksLimit:8}},
+        y:{grid:{color:'rgba(255,255,255,0.03)'},ticks:{color:'var(--muted)',callback:v=>fmtNum(v)}}
+      }
+    }
+  });
+}
+
+function renderDeltaChart(canvasId,data,label,negColor,posColor){
+  const ctx=$(canvasId).getContext('2d');
+  if(anCharts[canvasId])anCharts[canvasId].destroy();
+  const changes=[];
+  for(let i=1;i<data.length;i++)changes.push({date:data[i].date,value:data[i].value-data[i-1].value});
+  anCharts[canvasId]=new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:changes.map(d=>d.date),
+      datasets:[{
+        label:label,
+        data:changes.map(d=>d.value),
+        backgroundColor:changes.map(d=>d.value>=0?posColor:negColor),
+        borderRadius:4,
+        borderSkipped:false
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'rgba(0,0,0,0.8)',
+          titleColor:'#fff',bodyColor:'#fff',
+          borderColor:'rgba(255,255,255,0.1)',borderWidth:1,
+          callbacks:{label:(ctx)=>`Change: ${ctx.parsed.y>=0?'+':''}${fmtNum(ctx.parsed.y)}`}
+        }
+      },
+      scales:{
+        x:{grid:{display:false},ticks:{color:'var(--muted)',maxTicksLimit:8}},
+        y:{grid:{color:'rgba(255,255,255,0.03)'},ticks:{color:'var(--muted)',callback:v=>fmtNum(v)}}
+      }
+    }
+  });
+}
+
+function renderCumulativeChart(canvasId,subsData,viewsData){
+  const ctx=$(canvasId).getContext('2d');
+  if(anCharts[canvasId])anCharts[canvasId].destroy();
+  anCharts[canvasId]=new Chart(ctx,{
+    type:'line',
+    data:{
+      labels:subsData.map(d=>d.date),
+      datasets:[
+        {label:'Subscribers',data:subsData.map(d=>d.value),borderColor:'#2ed573',backgroundColor:'rgba(46,213,115,0.05)',borderWidth:2,fill:true,tension:0.4,pointRadius:0,yAxisID:'y'},
+        {label:'Views (÷100)',data:viewsData.map(d=>Math.round(d.value/100)),borderColor:'#74b9ff',backgroundColor:'rgba(116,185,255,0.05)',borderWidth:2,fill:true,tension:0.4,pointRadius:0,yAxisID:'y1'}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{legend:{labels:{color:'var(--muted)'}}},
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,0.03)'},ticks:{color:'var(--muted)',maxTicksLimit:8}},
+        y:{type:'linear',display:true,position:'left',grid:{color:'rgba(255,255,255,0.03)'},ticks:{color:'var(--muted)',callback:v=>fmtNum(v)}},
+        y1:{type:'linear',display:true,position:'right',grid:{display:false},ticks:{color:'var(--muted)',callback:v=>fmtNum(v*100)}}
+      }
+    }
+  });
+}
+
+function renderDropTable(){
+  const tbody=$('drop-table-body');
+  if(!anData.drops.length){tbody.innerHTML='<tr><td colspan="6" style="text-align:center;color:var(--muted)">No subscriber drops detected</td></tr>';return;}
+  tbody.innerHTML=anData.drops.slice(0,20).map((d,i)=>{
+    const sev=parseFloat(d.pct)<-5?'<span class="badge-td" style="background:rgba(255,71,87,.15);color:var(--accent)">CRITICAL</span>':(parseFloat(d.pct)<-2?'<span class="badge-td" style="background:rgba(253,203,110,.15);color:var(--warn)">HIGH</span>':'<span class="badge-td" style="background:rgba(116,185,255,.15);color:var(--info)">MODERATE</span>');
+    return `<tr>
+      <td class="td-num">#${i+1}</td>
+      <td>${d.date}</td>
+      <td class="td-down td-num">-${fmtNum(d.loss)}</td>
+      <td class="td-down">${d.pct}%</td>
+      <td class="td-num">${fmtNum(d.prev)}</td>
+      <td>${sev}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderSubsTable(){
+  const tbody=$('subs-table-body');
+  const rows=anData.subs.map((d,i)=>{
+    if(i===0)return null;
+    const change=d.value-anData.subs[i-1].value;
+    const pct=((change/anData.subs[i-1].value)*100).toFixed(2);
+    const dayName=new Date(d.date).toLocaleDateString('en-GB',{weekday:'short'});
+    const cls=change>0?'td-up':(change<0?'td-down':'td-neutral');
+    const status=change>0?'<span class="badge-td" style="background:rgba(46,213,115,.1);color:var(--ok)">GAIN</span>':(change<0?'<span class="badge-td" style="background:rgba(255,71,87,.1);color:var(--accent)">LOSS</span>':'<span class="badge-td" style="background:rgba(148,163,184,.1);color:var(--muted)">FLAT</span>');
+    return `<tr><td>${d.date}</td><td class="td-num">${fmtNum(d.value)}</td><td class="td-num ${cls}">${change>=0?'+':''}${fmtNum(change)}</td><td class="td-num ${cls}">${pct}%</td><td>${status}</td><td>${dayName}</td></tr>`;
+  }).filter(Boolean).reverse();
+  tbody.innerHTML=rows.slice(0,100).join('')+(rows.length>100?`<tr><td colspan="6" style="text-align:center;color:var(--muted)">... and ${rows.length-100} more days (export for full data)</td></tr>`:'');
+}
+
+function renderViewsTable(){
+  const tbody=$('views-table-body');
+  const rows=anData.views.map((d,i)=>{
+    if(i===0)return null;
+    const change=d.value-anData.views[i-1].value;
+    const pct=((change/anData.views[i-1].value)*100).toFixed(2);
+    const dayName=new Date(d.date).toLocaleDateString('en-GB',{weekday:'short'});
+    const cls=change>0?'td-up':(change<0?'td-down':'td-neutral');
+    const status=change>0?'<span class="badge-td" style="background:rgba(46,213,115,.1);color:var(--ok)">GAIN</span>':(change<0?'<span class="badge-td" style="background:rgba(255,71,87,.1);color:var(--accent)">LOSS</span>':'<span class="badge-td" style="background:rgba(148,163,184,.1);color:var(--muted)">FLAT</span>');
+    return `<tr><td>${d.date}</td><td class="td-num">${fmtNum(d.value)}</td><td class="td-num ${cls}">${change>=0?'+':''}${fmtNum(change)}</td><td class="td-num ${cls}">${pct}%</td><td>${status}</td><td>${dayName}</td></tr>`;
+  }).filter(Boolean).reverse();
+  tbody.innerHTML=rows.slice(0,100).join('')+(rows.length>100?`<tr><td colspan="6" style="text-align:center;color:var(--muted)">... and ${rows.length-100} more days (export for full data)</td></tr>`:'');
+}
+
+function renderWeekTable(){
+  const tbody=$('week-table-body');
+  if(!anData.weekly.length){tbody.innerHTML='<tr><td colspan="8" style="text-align:center;color:var(--muted)">No weekly data</td></tr>';return;}
+  tbody.innerHTML=anData.weekly.reverse().map(w=>{
+    const netCls=w.net>0?'td-up':(w.net<0?'td-down':'td-neutral');
+    return `<tr>
+      <td>${w.start}</td>
+      <td>${w.end}</td>
+      <td class="td-num">${fmtNum(w.avg)}</td>
+      <td class="td-up td-num">+${fmtNum(w.gains)}</td>
+      <td class="td-down td-num">-${fmtNum(w.losses)}</td>
+      <td class="td-num ${netCls}">${w.net>=0?'+':''}${fmtNum(w.net)}</td>
+      <td class="td-up">${w.bestDay||'-'}</td>
+      <td class="td-down">${w.worstDay||'-'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function exportTable(tableId){
+  const table=$(tableId);
+  let csv='';
+  for(const row of table.querySelectorAll('tr')){
+    const cols=[];
+    for(const cell of row.querySelectorAll('th,td')){
+      cols.push('"'+cell.textContent.replace(/"/g,'""')+'"');
+    }
+    csv+=cols.join(',')+'\n';
+  }
+  const blob=new Blob([csv],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=tableId+'-export.csv';a.click();URL.revokeObjectURL(url);
+}
+
+function loadDemoAnalytics(){
+  $('an-input').value='MrBeast (Demo)';
+  anSelectedChannelId='UCX6OQ3DkcsbYNE6H8uQQuVA';
+  analyzeAnalytics();
+}
+
+// Pre-fill the API key user provided
+// Migrate legacy single key to multi-key list if needed
+(function(){
+  const legacy=Storage.get('yt_key');
+  const existing=YTKeyManager.list();
+  if(legacy && !existing.length){
+    Storage.set('yt_keys',JSON.stringify([{key:legacy,status:'unknown',lastTest:null}]));
+  }
+})();
+loadSettingsIntoUI();
+
+/* ================= NEW: GOOGLE SHEETS INTEGRATION ================= */
+
+/* --- Country Code Mapping (YouTube API returns 2-letter codes) --- */
+const COUNTRY_CODE_MAP = {
+  'AF':'Afghanistan','AL':'Albania','DZ':'Algeria','AD':'Andorra','AO':'Angola',
+  'AR':'Argentina','AM':'Armenia','AU':'Australia','AT':'Austria','AZ':'Azerbaijan',
+  'BS':'Bahamas','BH':'Bahrain','BD':'Bangladesh','BY':'Belarus','BE':'Belgium',
+  'BZ':'Belize','BJ':'Benin','BT':'Bhutan','BO':'Bolivia','BA':'Bosnia and Herzegovina',
+  'BW':'Botswana','BR':'Brazil','BN':'Brunei','BG':'Bulgaria','BF':'Burkina Faso',
+  'BI':'Burundi','KH':'Cambodia','CM':'Cameroon','CA':'Canada','CV':'Cape Verde',
+  'CF':'Central African Republic','TD':'Chad','CL':'Chile','CN':'China','CO':'Colombia',
+  'KM':'Comoros','CG':'Congo','CR':'Costa Rica','HR':'Croatia','CU':'Cuba','CY':'Cyprus',
+  'CZ':'Czech Republic','DK':'Denmark','DJ':'Djibouti','DM':'Dominica','DO':'Dominican Republic',
+  'EC':'Ecuador','EG':'Egypt','SV':'El Salvador','GQ':'Equatorial Guinea','ER':'Eritrea',
+  'EE':'Estonia','SZ':'Eswatini','ET':'Ethiopia','FJ':'Fiji','FI':'Finland','FR':'France',
+  'GA':'Gabon','GM':'Gambia','GE':'Georgia','DE':'Germany','GH':'Ghana','GR':'Greece',
+  'GT':'Guatemala','GN':'Guinea','GW':'Guinea-Bissau','GY':'Guyana','HT':'Haiti',
+  'HN':'Honduras','HU':'Hungary','IS':'Iceland','IN':'India','ID':'Indonesia',
+  'IR':'Iran','IQ':'Iraq','IE':'Ireland','IL':'Israel','IT':'Italy','JM':'Jamaica',
+  'JP':'Japan','JO':'Jordan','KZ':'Kazakhstan','KE':'Kenya','KI':'Kiribati','KW':'Kuwait',
+  'KG':'Kyrgyzstan','LA':'Laos','LV':'Latvia','LB':'Lebanon','LS':'Lesotho','LR':'Liberia',
+  'LY':'Libya','LI':'Liechtenstein','LT':'Lithuania','LU':'Luxembourg','MG':'Madagascar',
+  'MW':'Malawi','MY':'Malaysia','MV':'Maldives','ML':'Mali','MT':'Malta','MH':'Marshall Islands',
+  'MR':'Mauritania','MU':'Mauritius','MX':'Mexico','FM':'Micronesia','MD':'Moldova',
+  'MC':'Monaco','MN':'Mongolia','ME':'Montenegro','MA':'Morocco','MZ':'Mozambique',
+  'MM':'Myanmar','NA':'Namibia','NR':'Nauru','NP':'Nepal','NL':'Netherlands','NZ':'New Zealand',
+  'NI':'Nicaragua','NE':'Niger','NG':'Nigeria','KP':'North Korea','MK':'North Macedonia',
+  'NO':'Norway','OM':'Oman','PK':'Pakistan','PW':'Palau','PA':'Panama','PG':'Papua New Guinea',
+  'PY':'Paraguay','PE':'Peru','PH':'Philippines','PL':'Poland','PT':'Portugal','QA':'Qatar',
+  'RO':'Romania','RU':'Russia','RW':'Rwanda','KN':'Saint Kitts and Nevis','LC':'Saint Lucia',
+  'VC':'Saint Vincent','WS':'Samoa','SM':'San Marino','SA':'Saudi Arabia','SN':'Senegal',
+  'RS':'Serbia','SC':'Seychelles','SL':'Sierra Leone','SG':'Singapore','SK':'Slovakia',
+  'SI':'Slovenia','SB':'Solomon Islands','SO':'Somalia','ZA':'South Africa','KR':'South Korea',
+  'SS':'South Sudan','ES':'Spain','LK':'Sri Lanka','SD':'Sudan','SR':'Suriname','SE':'Sweden',
+  'CH':'Switzerland','SY':'Syria','TW':'Taiwan','TJ':'Tajikistan','TZ':'Tanzania','TH':'Thailand',
+  'TL':'Timor-Leste','TG':'Togo','TO':'Tonga','TT':'Trinidad and Tobago','TN':'Tunisia',
+  'TR':'Turkey','TM':'Turkmenistan','TV':'Tuvalu','UG':'Uganda','UA':'Ukraine',
+  'AE':'United Arab Emirates','GB':'United Kingdom','US':'United States','UY':'Uruguay',
+  'UZ':'Uzbekistan','VU':'Vanuatu','VA':'Vatican City','VE':'Venezuela','VN':'Vietnam',
+  'YE':'Yemen','ZM':'Zambia','ZW':'Zimbabwe'
+};
+
+/* --- Global state for last fetched YouTube channel --- */
+let lastYTChannelData = { name:'', date:'', utc:'', utcIso:'', country:'' };
+
+/* ================= GOOGLE AUTH (GIS) ================= */
+const GoogleAuth = {
+  CLIENT_ID: '646849152089-bvmtm4menbo8up1o3bo2kr4p8ern5art.apps.googleusercontent.com',
+  SCOPES: 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.readonly',
+  tokenClient: null,
+  accessToken: null,
+  expiresAt: 0,
+
+  init() {
+    if (typeof google === 'undefined' || !google.accounts) {
+      setTimeout(() => this.init(), 500);
+      return;
+    }
+    this.tokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: this.CLIENT_ID,
+      scope: this.SCOPES,
+      prompt: 'select_account',
+      callback: (tokenResponse) => {
+        if (tokenResponse && tokenResponse.access_token) {
+          this.accessToken = tokenResponse.access_token;
+          this.expiresAt = Date.now() + (tokenResponse.expires_in * 1000);
+          Storage.set('gsheet_token', this.accessToken);
+          Storage.set('gsheet_expires', String(this.expiresAt));
+          this.updateUI();
+          LiveTable.refresh();
+        }
+      }
+    });
+    this.loadStoredToken();
+    this.updateUI();
+  },
+
+  loadStoredToken() {
+    const t = Storage.get('gsheet_token');
+    const e = parseInt(Storage.get('gsheet_expires', '0'));
+    if (t && Date.now() < e) {
+      this.accessToken = t;
+      this.expiresAt = e;
+    }
+  },
+
+  connect() {
+    if (!this.tokenClient) { alert('Google Identity Services loading… please wait a moment.'); return; }
+    this.tokenClient.requestAccessToken();
+  },
+
+  disconnect() {
+    this.accessToken = null;
+    this.expiresAt = 0;
+    Storage.del('gsheet_token');
+    Storage.del('gsheet_expires');
+    Storage.del('gsheet_id');
+    this.updateUI();
+    LiveTable.renderAll();
+  },
+
+  getToken() {
+    this.loadStoredToken();
+    if (this.accessToken && Date.now() < this.expiresAt) return this.accessToken;
+    return null;
+  },
+
+  updateUI() {
+    const tok = this.getToken();
+    const connectBox = document.getElementById('gauth-connect');
+    const connectedBox = document.getElementById('gauth-connected');
+    if (!connectBox || !connectedBox) return;
+    if (tok) {
+      connectBox.style.display = 'none';
+      connectedBox.style.display = 'block';
+    } else {
+      connectBox.style.display = 'block';
+      connectedBox.style.display = 'none';
+    }
+  }
+};
+
+/* ================= SHEETS MANAGER ================= */
+const SheetsManager = {
+  SHEET_TITLE: 'SOCIAL MEDIA',
+  sheetId: null,
+
+  async ensureSheet() {
+    const token = GoogleAuth.getToken();
+    if (!token) throw new Error('Not connected to Google. Go to Settings → Connect Google Account.');
+    if (this.sheetId) return this.sheetId;
+    const stored = Storage.get('gsheet_id');
+    if (stored) { this.sheetId = stored; return stored; }
+
+    // Search existing
+    const r = await fetch(`https://www.googleapis.com/drive/v3/files?q=mimeType='application/vnd.google-apps.spreadsheet' and name='${encodeURIComponent(this.SHEET_TITLE)}' and trashed=false&spaces=drive&fields=files(id,name)&access_token=${token}`);
+    const d = await r.json();
+    if (d.error) throw new Error(d.error.message);
+    if (d.files && d.files.length > 0) {
+      this.sheetId = d.files[0].id;
+      Storage.set('gsheet_id', this.sheetId);
+      return this.sheetId;
+    }
+    // Create new
+    const cr = await fetch(`https://sheets.googleapis.com/v4/spreadsheets?access_token=${token}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        properties: { title: this.SHEET_TITLE },
+        sheets: [{ properties: { title: 'Sheet1', gridProperties: { rowCount: 1000, columnCount: 10 } } }]
+      })
+    });
+    const cd = await cr.json();
+    if (cd.error) throw new Error(cd.error.message);
+    this.sheetId = cd.spreadsheetId;
+    Storage.set('gsheet_id', this.sheetId);
+    // Write headers
+    await this.appendRow(['Channel Name','Created Date','UTC Time','Country','Converted Date/Time','Saved At']);
+    return this.sheetId;
+  },
+
+  async appendRow(row) {
+    const sid = await this.ensureSheet();
+    const token = GoogleAuth.getToken();
+    const url = `https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/Sheet1!A:F:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS&access_token=${token}`;
+    const r = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ values: [row] })
+    });
+    const d = await r.json();
+    if (d.error) throw new Error(d.error.message);
+    return d;
+  },
+
+  async getRows() {
+    const sid = this.sheetId || Storage.get('gsheet_id');
+    if (!sid) return [];
+    const token = GoogleAuth.getToken();
+    if (!token) return [];
+    const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/Sheet1!A:F?access_token=${token}`);
+    const d = await r.json();
+    if (d.error) { console.warn('Sheet read error:', d.error); return []; }
+    return d.values || [];
+  },
+
+  async replaceAllRows(rows) {
+    const sid = await this.ensureSheet();
+    const token = GoogleAuth.getToken();
+    const clearUrl = `https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/Sheet1!A:F:clear?access_token=${token}`;
+    const writeUrl = `https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/Sheet1!A:F?valueInputOption=USER_ENTERED&access_token=${token}`;
+    let r = await fetch(clearUrl,{method:'POST'});
+    let d = await r.json();
+    if(d.error) throw new Error(d.error.message);
+    r = await fetch(writeUrl,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({values:rows})});
+    d = await r.json();
+    if(d.error) throw new Error(d.error.message);
+    return d;
+  },
+  async appendRow(row) {
+    const sid = await this.ensureSheet();
+    const token = GoogleAuth.getToken();
+    const url = `https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/Sheet1!A:F:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS&access_token=${token}`;
+    const r = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ values: [row] })
+    });
+    const d = await r.json();
+    if (d.error) throw new Error(d.error.message);
+    return d;
+  },
+
+  async testConnection() {
+    try {
+      await this.ensureSheet();
+      setStatus('status-gsheet', true, 'Sheet ready: SOCIAL MEDIA');
+      LiveTable.refresh();
+    } catch (e) {
+      setStatus('status-gsheet', false, e.message);
+    }
+  }
+};
+
+/* ================= SAVE FLOW ================= */
+const SaveFlow = {
+  pending: null,
+
+  fromYouTube() {
+    const token = GoogleAuth.getToken();
+    if (!token) { alert('Connect Google Account in Settings first.'); openSettings(); return; }
+    if (!lastYTChannelData.name) { alert('Analyze a channel first.'); return; }
+
+    const data = { ...lastYTChannelData };
+    // If country already resolved from API, save directly
+    if (data.country) {
+      this.doSave(data);
+    } else {
+      this.pending = data;
+      this.openModal();
+    }
+  },
+
+  openModal() {
+    const m = document.getElementById('country-modal');
+    const inp = document.getElementById('country-modal-search');
+    if (m) m.classList.add('show');
+    if (inp) { inp.value = ''; inp.focus(); }
+    this.renderSuggestions('');
+  },
+
+  cancelModal() {
+    const m = document.getElementById('country-modal');
+    if (m) m.classList.remove('show');
+    this.pending = null;
+  },
+
+  onModalInput(val) {
+    clearTimeout(this._t);
+    this._t = setTimeout(() => this.renderSuggestions(val), 40);
+  },
+
+  renderSuggestions(query) {
+    const box = document.getElementById('country-modal-suggestions');
+    if (!box) return;
+    if (!query || query.length < 1) { box.classList.remove('show'); return; }
+    const matches = TZ_DATA.filter(x => x.c.toLowerCase().includes(query.toLowerCase())).slice(0, 12);
+    if (!matches.length) { box.innerHTML = '<div class="tz-empty-sug">No country found</div>'; box.classList.add('show'); return; }
+    box.innerHTML = matches.map(m => `<div class="tz-sug-item" onclick="SaveFlow.pickCountry('${m.c.replace(/'/g,"\'")}','${m.z}')">
+      <span class="tz-sug-name">${m.c}</span>
+      <span class="tz-sug-zone">${m.z}</span>
+    </div>`).join('');
+    box.classList.add('show');
+  },
+
+  pickCountry(country, zone) {
+    if (this.pending) {
+      this.pending.country = country;
+      this.doSave(this.pending);
+      this.pending = null;
+    }
+    const m = document.getElementById('country-modal');
+    if (m) m.classList.remove('show');
+  },
+
+  async doSave(data) {
+    try {
+      // Convert UTC to selected country time using existing TZManager logic
+      let converted = 'N/A';
+      if (data.utcIso && data.country) {
+        const zoneInfo = TZ_DATA.find(z => z.c === data.country);
+        if (zoneInfo) {
+          converted = this.convertUtcToCountry(data.utcIso, zoneInfo.z);
+        }
+      }
+      const savedAt = new Date().toISOString();
+      const newRow=[String(data.name||""),String(data.date||""),String(data.utc||""),String(data.country||"Unknown"),String(converted||""),String(savedAt||"")];
+      const rows=await SheetsManager.getRows();
+      const header=rows.length?rows[0]:["Channel Name","Created Date","UTC Time","Country","Converted Date/Time","Saved At"];
+      const body=rows.length?rows.slice(1):[];
+      const key=String(data.name||"").trim().toLowerCase();
+      const filtered=body.filter(r=>String((r&&r[0])||"").trim().toLowerCase()!==key);
+      await SheetsManager.appendRow(newRow);
+      LiveTable.refresh();
+      alert(`✅ Saved to Google Sheet: SOCIAL MEDIA\n\n${data.name} (${data.country || 'Unknown'})`);
+    } catch (e) {
+      alert('❌ Save failed: ' + e.message);
+    }
+  },
+
+  convertUtcToCountry(iso, zone) {
+    try {
+      const d = new Date(iso);
+      const fmt = new Intl.DateTimeFormat("en-GB", {
+        timeZone: zone,
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+      });
+
+      const parts = fmt.formatToParts(d);
+      const get = t => parts.find(p => p.type === t)?.value || "";
+
+      return `${get("day")} ${get("month")} ${get("year")}, ${get("hour")}:${get("minute")}:${get("second")}`;
+    } catch (e) { return "Error"; }
+  }
+};
+
+/* ================= LIVE TABLE ================= */
+const LiveTable = {
+  data: [],
+  sortMode: 'last',
+  filterText: '',
+  timer: null,
+  initialized: false,
+
+  init() {
+    if (this.initialized) return;
+    this.initialized = true;
+    this.injectToAllPages();
+    this.refresh();
+    this.timer = setInterval(() => this.refresh(), 60000);
+  },
+
+  injectToAllPages() {
+    const tpl = document.getElementById('live-table-template');
+    if (!tpl) return;
+    const pages = ['page-landing', 'page-settings', 'page-youtube', 'page-instagram', 'page-twitter', 'page-facebook', 'page-analytics'];
+    pages.forEach(pid => {
+      const page = document.getElementById(pid);
+      if (page && !page.querySelector('[data-live-table]')) {
+        page.appendChild(tpl.content.cloneNode(true));
+      }
+    });
+  },
+
+  async refresh(manual = false) {
+    if (manual) {
+      document.querySelectorAll('.live-refresh').forEach(btn => {
+        btn.classList.add('refreshing');
+        setTimeout(() => btn.classList.remove('refreshing'), 1800);
+      });
+    }
+    const rows = await SheetsManager.getRows();
+    if (rows.length > 0 && rows[0][0] === 'Channel Name') rows.shift();
+    this.data = rows.map(r => ({
+      name: r[0] || '',
+      date: r[1] || '',
+      utc: r[2] || '',
+      country: r[3] || '',
+      converted: r[4] || '',
+      savedAt: r[5] || ''
+    }));
+    this.renderAll();
+  },
+
+  setSort(mode) {
+    this.sortMode = mode;
+    this.renderAll();
+  },
+
+  onFilter(val) {
+    this.filterText = val.toLowerCase();
+    this.renderAll();
+  },
+
+  renderAll() {
+    const bodies = document.querySelectorAll('[data-live-body]');
+    const counts = document.querySelectorAll('[data-live-count]');
+    const sortBtns = document.querySelectorAll('[data-sort]');
+
+    // Update sort button states
+    sortBtns.forEach(btn => {
+      if (btn.dataset.sort === this.sortMode) btn.classList.add('active');
+      else btn.classList.remove('active');
+    });
+
+    let filtered = this.data.filter(d => {
+      if (!this.filterText) return true;
+      return d.country.toLowerCase().includes(this.filterText) || d.name.toLowerCase().includes(this.filterText);
+    });
+
+    if (this.sortMode === 'last') {
+      filtered.sort((a, b) => new Date(b.savedAt || 0) - new Date(a.savedAt || 0));
+    } else {
+      filtered.sort((a, b) => a.name.localeCompare(b.name));
+    }
+
+    const html = filtered.length ? filtered.map(r => `
+      <tr>
+        <td style="font-weight:700">${r.name}</td>
+        <td>${r.date}</td>
+        <td class="td-num">${r.utc}</td>
+        <td><span class="badge-td" style="background:rgba(116,185,255,.1);color:var(--info)">${r.country}</span></td>
+        <td class="td-hl">${r.converted}</td>
+        <td style="font-size:.8rem;color:var(--muted)">${r.savedAt ? new Date(r.savedAt).toLocaleString('en-GB', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }) : '-'}</td>
+      </tr>
+    `).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--muted)">No saved channels yet — Analyze & Save from YouTube tab</td></tr>';
+
+    bodies.forEach(el => el.innerHTML = html);
+    counts.forEach(el => el.textContent = `(${filtered.length} record${filtered.length !== 1 ? 's' : ''})`);
+  }
+};
+
+/* ================= INTEGRATION HOOKS ================= */
+
+// Hook into fetchYTChannel to capture country + show save button
+const _origFetchYTChannel = fetchYTChannel;
+fetchYTChannel = async function(chId, apiKey, showResults = false, attempt = 0) {
+  await _origFetchYTChannel(chId, apiKey, showResults, attempt);
+  // Capture from DOM after original finishes
+  const name = document.getElementById('yt-c-name')?.textContent || '';
+  const date = document.getElementById('yt-c-date')?.textContent || '';
+  const utc = document.getElementById('yt-c-time')?.textContent || '';
+  let utcIso = '';
+  if (TZManager.utcTimes && TZManager.utcTimes['yt'] && TZManager.utcTimes['yt']['Channel Creation Time']) {
+    utcIso = TZManager.utcTimes['yt']['Channel Creation Time'];
+  }
+  lastYTChannelData = { name, date, utc, utcIso, country: '' };
+  // Try to enrich country via API if key available
+  if (apiKey) {
+    try {
+      const cRes = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=snippet&id=${chId}&key=${apiKey}`);
+      const cData = await cRes.json();
+      if (cData.items && cData.items[0] && cData.items[0].snippet.country) {
+        const code = cData.items[0].snippet.country;
+        lastYTChannelData.country = COUNTRY_CODE_MAP[code] || code;
+      }
+    } catch (e) {}
+  }
+  const btn = document.getElementById('yt-save-btn');
+  if (btn && name && name !== '-') btn.classList.add('show');
+};
+
+const _origAnalyzeYTVideo = analyzeYTVideo;
+analyzeYTVideo = async function(vid, apiKey, attempt = 0) {
+  await _origAnalyzeYTVideo(vid, apiKey, attempt);
+  // Capture channel data that may have been loaded via proxy/API path
+  const name = document.getElementById('yt-c-name')?.textContent || '';
+  const date = document.getElementById('yt-c-date')?.textContent || '';
+  const utc = document.getElementById('yt-c-time')?.textContent || '';
+  let utcIso = '';
+  if (TZManager.utcTimes && TZManager.utcTimes['yt'] && TZManager.utcTimes['yt']['Channel Creation Time']) {
+    utcIso = TZManager.utcTimes['yt']['Channel Creation Time'];
+  }
+  if (name && name !== '-') {
+    lastYTChannelData = { name, date, utc, utcIso, country: '' };
+    const btn = document.getElementById('yt-save-btn');
+    if (btn) btn.classList.add('show');
+  }
+};
+
+// Init on load
+(function() {
+  // Wait for GIS script + DOM
+  const start = () => {
+    GoogleAuth.init();
+    LiveTable.init();
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    setTimeout(start, 300);
+  }
+})();
+
+</script>
+
+<!-- === NEW: Country Picker Modal === -->
+<div class="modal-overlay" id="country-modal" onclick="if(event.target===this)SaveFlow.cancelModal()">
+  <div class="modal-box">
+    <button class="modal-close" onclick="SaveFlow.cancelModal()">&times;</button>
+    <h3>🌍 Select Country</h3>
+    <p style="color:var(--muted);font-size:.9rem;margin-bottom:14px">Channel country not detected. Please select to save with local time.</p>
+    <div class="tz-search-wrap">
+      <input type="text" class="tz-search" id="country-modal-search" placeholder="Type country name (e.g., India, Japan)..." autocomplete="off" oninput="SaveFlow.onModalInput(this.value)">
+      <div class="tz-suggestions" id="country-modal-suggestions"></div>
+    </div>
+  </div>
+</div>
+
+<!-- === NEW: Live Table Template (injected to all pages by JS) === -->
+<template id="live-table-template">
+  <div class="live-table-section" data-live-table>
+    <div class="section-title"><span>📊</span> Saved Channels — Live from Drive <span class="live-sync-indicator"></span><span class="live-count" data-live-count></span></div>
+    <div class="live-controls">
+      <input type="text" class="live-filter-input" data-live-filter placeholder="Filter by country (e.g., India)…" autocomplete="off" oninput="LiveTable.onFilter(this.value)">
+      <button class="live-sort-btn" data-sort="last" onclick="LiveTable.setSort('last')">🔽 Last Save</button>
+      <button class="live-sort-btn" data-sort="az" onclick="LiveTable.setSort('az')">🔤 A-Z</button>
+      <button class="btn-icon live-refresh" onclick="LiveTable.refresh(true)" title="Refresh from Drive">🔄 Refresh</button>
+    </div>
+    <div class="table-container">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Channel Name</th><th>Created Date</th><th>UTC Time</th><th>Country</th><th>Converted Date/Time</th><th>Saved At</th></tr>
+          </thead>
+          <tbody data-live-body>
+            <tr><td colspan="6" style="text-align:center;color:var(--muted)">Connect Google Account in Settings to see live data</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</template>
+
+</body>
+</html>

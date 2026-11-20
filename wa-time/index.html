@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WA Channel Time Extractor</title>
+<style>
+  :root {
+    --bg1: #050511; --bg2: #0a0a1a; --bg3: #12122a;
+    --card: rgba(255,255,255,0.03); --border: rgba(255,255,255,0.06);
+    --border-strong: rgba(255,255,255,0.12); --text: #f1f5f9;
+    --muted: #94a3b8; --accent: #ff4757; --accent2: #ff6b81;
+    --ok: #2ed573; --warn: #fdcb6e; --info: #74b9ff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, sans-serif; }
+  body { background: linear-gradient(135deg, var(--bg1), var(--bg2), var(--bg3)); min-height: 100vh; color: var(--text); padding: 20px; }
+  .app { max-width: 720px; margin: 0 auto; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+  .brand { font-size: 1.3rem; font-weight: 800; background: linear-gradient(90deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .hero { text-align: center; padding: 30px 0 24px; }
+  .hero h1 { font-size: 2rem; margin-bottom: 10px; font-weight: 800; letter-spacing: -1px; background: linear-gradient(135deg, #fff, #94a3b8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .hero p { color: var(--muted); font-size: 0.95rem; max-width: 500px; margin: 0 auto; line-height: 1.5; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 24px; margin-bottom: 18px; backdrop-filter: blur(10px); transition: 0.3s; }
+  .card:hover { border-color: var(--border-strong); }
+  .status-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; font-size: 0.85rem; font-weight: 700; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .dot-ok { background: var(--ok); box-shadow: 0 0 8px rgba(46,213,115,0.5); }
+  .dot-warn { background: var(--warn); box-shadow: 0 0 8px rgba(253,203,110,0.5); }
+  .dot-err { background: var(--accent); box-shadow: 0 0 8px rgba(255,71,87,0.5); }
+  label { display: block; margin-bottom: 8px; color: #cbd5e1; font-size: 0.9rem; font-weight: 600; }
+  input[type="text"] { width: 100%; padding: 14px 16px; border: 2px solid var(--border); border-radius: 14px; background: rgba(0,0,0,0.25); color: #fff; font-size: 0.95rem; outline: none; transition: 0.3s; }
+  input:focus { border-color: var(--accent2); background: rgba(0,0,0,0.35); }
+  .btn { width: 100%; padding: 14px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; border-radius: 14px; color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer; transition: all 0.3s; margin-top: 14px; box-shadow: 0 8px 25px rgba(255,71,87,0.3); letter-spacing: 0.3px; }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 12px 35px rgba(255,71,87,0.4); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+  .btn-secondary { background: linear-gradient(135deg, var(--info), #0984e3); box-shadow: 0 8px 25px rgba(116,185,255,0.25); }
+  .btn-secondary:hover { box-shadow: 0 12px 35px rgba(116,185,255,0.35); }
+  .qr-wrap { text-align: center; margin-top: 16px; }
+  .qr-wrap img { max-width: 260px; border-radius: 16px; border: 1px solid var(--border); }
+  .qr-hint { color: var(--muted); font-size: 0.8rem; margin-top: 10px; }
+  .code-box { text-align: center; padding: 20px; background: rgba(0,0,0,0.2); border-radius: 14px; border: 1px dashed var(--border-strong); margin-top: 14px; }
+  .code-digits { font-size: 2.2rem; font-weight: 800; letter-spacing: 8px; color: var(--warn); font-family: 'JetBrains Mono', monospace; }
+  .code-label { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+  .results { display: none; margin-top: 24px; animation: fadeIn 0.5s ease; }
+  .results.show { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  .kv { margin-bottom: 14px; }
+  .kv .k { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 700; margin-bottom: 6px; }
+  .kv .v { font-size: 1.05rem; font-weight: 600; word-break: break-word; line-height: 1.5; }
+  .kv .v.hl { background: linear-gradient(90deg, #feca57, #ff9f43); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-size: 1.25rem; font-weight: 800; }
+  .error { color: var(--accent); text-align: center; font-size: 0.9rem; display: none; padding: 14px; background: rgba(255,71,87,0.08); border-radius: 14px; border: 1px solid rgba(255,71,87,0.15); margin-top: 14px; font-weight: 600; }
+  .error.show { display: block; }
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-radius: 50%; border-top-color: #fff; animation: spin 0.8s linear infinite; margin-right: 8px; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .divider { height: 1px; background: var(--border); margin: 18px 0; }
+  .tz-select { width: 100%; padding: 12px; border-radius: 12px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); color: var(--text); margin-top: 10px; font-size: 0.9rem; }
+  .tz-result { margin-top: 10px; padding: 12px; background: rgba(0,0,0,0.2); border-radius: 12px; font-size: 0.9rem; }
+  @media (max-width: 480px) { .hero h1 { font-size: 1.5rem; } .code-digits { font-size: 1.6rem; letter-spacing: 4px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar"><div class="brand">WA Channel Time</div></div>
+
+  <div class="hero">
+    <h1>Exact Creation Timestamp</h1>
+    <p>Paste any WhatsApp Channel invite link. Baileys reads server-side creation_time via Meta's internal protocol.</p>
+  </div>
+
+  <div class="card">
+    <div class="status-bar" id="status-bar">
+      <span class="dot dot-warn" id="status-dot"></span>
+      <span id="status-text">Checking connection...</span>
+    </div>
+    <div class="qr-wrap" id="qr-wrap" style="display:none">
+      <img id="qr-img" src="" alt="QR">
+      <div class="qr-hint">If you have a second device, scan this. Otherwise use pairing code below.</div>
+    </div>
+    <div class="code-box" id="code-box" style="display:none">
+      <div class="code-digits" id="code-digits">--------</div>
+      <div class="code-label">Enter this 8-digit code in WhatsApp > Linked Devices > Link with phone number</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>Your WhatsApp Number (for Pairing Code)</label>
+    <input type="text" id="phone-input" placeholder="919999999999 (country code + number, no + or spaces)">
+    <button class="btn btn-secondary" id="pair-btn" onclick="getPairingCode()" disabled>Get Pairing Code</button>
+    <div class="divider"></div>
+
+    <label>WhatsApp Channel Invite Link</label>
+    <input type="text" id="url-input" placeholder="https://whatsapp.com/channel/0029VbB0iZt4tRrlA85Z5t3O" autocomplete="off">
+    <button class="btn" id="extract-btn" onclick="extractTime()" disabled>Extract Creation Time</button>
+    <div class="error" id="error-box"></div>
+  </div>
+
+  <div class="results" id="results">
+    <div class="card">
+      <div class="kv"><div class="k">Channel Name</div><div class="v" id="res-name">-</div></div>
+      <div class="kv"><div class="k">Subscribers</div><div class="v" id="res-subs">-</div></div>
+      <div class="kv"><div class="k">Unix Timestamp (seconds)</div><div class="v hl" id="res-unix">-</div></div>
+      <div class="kv"><div class="k">UTC Date / Time</div><div class="v" id="res-utc">-</div></div>
+      <div class="kv"><div class="k">India (IST)</div><div class="v hl" id="res-ist">-</div></div>
+
+      <label style="margin-top:18px">Convert to Local Timezone</label>
+      <select class="tz-select" id="tz-select" onchange="convertTz()">
+        <option value="">-- Select Country --</option>
+        <option value="America/New_York">USA (New York)</option>
+        <option value="Europe/London">UK (London)</option>
+        <option value="Asia/Dubai">UAE (Dubai)</option>
+        <option value="Asia/Singapore">Singapore</option>
+        <option value="Australia/Sydney">Australia (Sydney)</option>
+        <option value="Europe/Berlin">Germany (Berlin)</option>
+        <option value="Asia/Tokyo">Japan (Tokyo)</option>
+        <option value="Asia/Karachi">Pakistan (Karachi)</option>
+        <option value="Asia/Dhaka">Bangladesh (Dhaka)</option>
+        <option value="Asia/Kolkata">India (Kolkata)</option>
+      </select>
+      <div class="tz-result" id="tz-result" style="display:none"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  let currentUnix = null;
+
+  async function pollStatus() {
+    try {
+      const r = await fetch('/api/status');
+      const d = await r.json();
+      const dot = $('status-dot');
+      const txt = $('status-text');
+      const qrWrap = $('qr-wrap');
+      const codeBox = $('code-box');
+      const pairBtn = $('pair-btn');
+      const extBtn = $('extract-btn');
+
+      if (d.state === 'open') {
+        dot.className = 'dot dot-ok';
+        txt.textContent = 'WhatsApp Connected';
+        qrWrap.style.display = 'none';
+        codeBox.style.display = 'none';
+        pairBtn.disabled = true;
+        extBtn.disabled = false;
+      } else if (d.state === 'qr') {
+        dot.className = 'dot dot-warn';
+        txt.textContent = 'Not connected. Use pairing code or scan QR';
+        if (d.qr) { $('qr-img').src = d.qr; qrWrap.style.display = 'block'; }
+        if (d.pairingCode) { $('code-digits').textContent = d.pairingCode; codeBox.style.display = 'block'; }
+        pairBtn.disabled = false;
+        extBtn.disabled = true;
+      } else {
+        dot.className = 'dot dot-err';
+        txt.textContent = 'Disconnected / Connecting...';
+        pairBtn.disabled = false;
+        extBtn.disabled = true;
+      }
+    } catch (e) {
+      $('status-text').textContent = 'Server offline. Run: node server.js';
+      $('status-dot').className = 'dot dot-err';
+    }
+  }
+
+  setInterval(pollStatus, 3000);
+  pollStatus();
+
+  function showErr(msg) { const box = $('error-box'); box.textContent = msg; box.classList.add('show'); }
+  function hideErr() { $('error-box').classList.remove('show'); }
+
+  async function getPairingCode() {
+    const phone = $('phone-input').value.trim();
+    hideErr();
+    const btn = $('pair-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>Generating...';
+    try {
+      const r = await fetch('/api/pairing-code', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ phone })
+      });
+      const d = await r.json();
+      if (!d.success) throw new Error(d.error || 'Failed');
+      $('code-digits').textContent = d.code;
+      $('code-box').style.display = 'block';
+    } catch (err) {
+      showErr(err.message || 'Failed to get pairing code');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = 'Get Pairing Code';
+    }
+  }
+
+  async function extractTime() {
+    const raw = $('url-input').value.trim();
+    hideErr();
+    $('results').classList.remove('show');
+    const btn = $('extract-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>Reading metadata...';
+    try {
+      if (!raw) throw new Error('Enter a channel invite link');
+      const r = await fetch('/api/extract', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ inviteCode: raw })
+      });
+      const d = await r.json();
+      if (!d.success) throw new Error(d.error || 'Unknown error');
+
+      currentUnix = d.creation.unixSeconds;
+      const utcDate = new Date(currentUnix * 1000);
+
+      $('res-name').textContent = d.name;
+      $('res-subs').textContent = d.subscribers.toLocaleString('en-IN');
+      $('res-unix').textContent = currentUnix;
+      $('res-utc').textContent = d.creation.utcFormatted;
+
+      const ist = utcDate.toLocaleString('en-GB', {
+        timeZone: 'Asia/Kolkata',
+        day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+      }) + ' IST';
+      $('res-ist').textContent = ist;
+
+      $('results').classList.add('show');
+      window.scrollTo({top: document.body.scrollHeight, behavior: 'smooth'});
+    } catch (err) {
+      showErr(err.message || 'Failed');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = 'Extract Creation Time';
+    }
+  }
+
+  function convertTz() {
+    const zone = $('tz-select').value;
+    const box = $('tz-result');
+    if (!zone || !currentUnix) { box.style.display = 'none'; return; }
+    const d = new Date(currentUnix * 1000);
+    const local = d.toLocaleString('en-GB', {
+      timeZone: zone,
+      day: '2-digit', month: 'short', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+      timeZoneName: 'short'
+    });
+    box.textContent = local;
+    box.style.display = 'block';
+  }
+</script>
+</body>
+</html>
